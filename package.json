@@ -1,0 +1,9 @@
+{
+  "name": "fullcalendar-planner",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {"dev": "vite --host 0.0.0.0", "build": "vite build", "preview": "vite preview --host 0.0.0.0"},
+  "dependencies": {"fullcalendar": "7.1.5", "temporal-polyfill": "1.0.1"},
+  "devDependencies": {"vite": "6.3.5"}
+}

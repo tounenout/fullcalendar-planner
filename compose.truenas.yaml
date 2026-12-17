@@ -1,0 +1,10 @@
+# À coller dans TrueNAS > Apps > Installer via YAML.
+# IMPORTANT : l'image doit d'abord avoir été publiée sur GHCR
+# et son package réglé en Public pour un pull anonyme.
+services:
+  fullcalendar-planner:
+    image: ghcr.io/tounenout/fullcalendar-planner:v0.1.0
+    pull_policy: always
+    restart: unless-stopped
+    ports:
+      - "18080:80"
