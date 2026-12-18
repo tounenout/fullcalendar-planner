@@ -137,9 +137,8 @@ h1 {
   background: transparent !important;
 }
 
-.planner-today .fc-daygrid-day-number,
-.planner-today .fc-daygrid-day-top,
-.planner-today .fc-day-cell-top {
+/* Numéro de la journée actuelle en gras */
+.planner-today-number {
   font-weight: 800 !important;
 }
 
