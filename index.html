@@ -14,7 +14,7 @@
         <p class="subtitle">Sélectionne des jours, déplace les blocs ou clique dessus pour les modifier.</p>
       </div>
       <div class="controls">
-        <span class="badge">Version 0.4.0</span>
+        <span class="badge">Version 0.4.1</span>
         <button type="button" id="settings-open" class="secondary">⚙ Paramètres</button>
       </div>
     </header>
@@ -42,6 +42,16 @@
         <option value="vacances">Vacances personnelles</option>
         <option value="autre">Autre</option>
       </select>
+      <div class="date-fields">
+        <div>
+          <label for="event-start">Date de début</label>
+          <input type="date" id="event-start" required>
+        </div>
+        <div>
+          <label for="event-end">Date de fin (incluse)</label>
+          <input type="date" id="event-end" required>
+        </div>
+      </div>
       <label for="event-color">Couleur du bloc</label>
       <input type="color" id="event-color">
       <p id="event-error" class="error" role="alert" aria-live="polite"></p>

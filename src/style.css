@@ -268,3 +268,23 @@ select:focus-visible {
     justify-content: center;
   }
 }
+
+/* Dates modifiables, sans toucher à la grille du calendrier. */
+.date-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.date-fields > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@media (max-width: 390px) {
+  .date-fields {
+    grid-template-columns: 1fr;
+  }
+}

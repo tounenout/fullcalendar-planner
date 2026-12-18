@@ -1,36 +1,38 @@
-# FullCalendar Planner v0.4.0
+# FullCalendar Planner v0.4.1
 
-## Nouvelles fonctionnalités
+## Nouvelles fonctions
 
-- Glisser-déposer de blocs de congés.
-- Redimensionnement des blocs par leurs bords lorsque la vue l'autorise.
-- Clic sur un bloc pour modifier son intitulé, son type et sa couleur.
-- Suppression avec confirmation.
-- Aucun changement volontaire des dimensions de cases, du défilement ou de la grille annuelle 3 × 4.
-- Réglages de couleurs existants toujours conservés dans le navigateur.
+- La sélection à la souris de plusieurs jours **reste disponible** dans un même mois.
+- Les dates de **début** et **fin incluse** sont maintenant modifiables dans le formulaire de création et d'édition.
+- La période peut traverser plusieurs mois (exemple : du 28 juillet au 15 août).
+- Le sélecteur de couleur récupère `event.color` (API FullCalendar v7), plutôt qu'une propriété obsolète.
+- Déplacement, redimensionnement, modification du titre/type/couleur et suppression conservés.
+- Décoration des week-ends, jours fériés, vacances scolaires et cadre du jour actuel conservée.
+- Le port TrueNAS reste **31000:80**.
+
+## Comportement des dates
+
+FullCalendar utilise une fin **exclusive** en interne. Le formulaire présente une date de fin **incluse**, plus intuitive pour planifier des congés. L'application convertit automatiquement entre les deux.
 
 ## Limitations
 
-- **Les blocs sont temporaires.** Tout sera perdu au rechargement. SQLite est prévu ensuite.
-- Les fonds de week-end, jours fériés et vacances zone B sont statiques et non déplaçables.
-- Le glisser-déposer et le redimensionnement entre mois doivent être validés dans la vue `multiMonthYear`. Ne pas présumer de la prise en charge de tous les cas avant les tests utilisateur.
-- Dates scolaires intégrées uniquement pour les périodes officielles disponibles ; leur actualisation nécessitera une autre version.
+- La sélection à la souris entre deux mois distincts reste une limitation de la vue `multiMonthYear`. Utiliser les champs de dates pour créer ces périodes.
+- Les blocs restent **temporaires** et disparaissent au rechargement. Seuls les paramètres de couleur sont conservés, localement dans le navigateur.
+- Les tests d'intégration de FullCalendar dans le vrai navigateur et la compilation Docker restent à valider par GitHub Actions et TrueNAS.
 
-## Publication et déploiement
+## Procédure de publication
 
-1. Extraire le ZIP et envoyer le contenu à la racine de `tounenout/fullcalendar-planner`.
-2. Conserver le workflow `.github/workflows/docker.yml` existant si le navigateur refuse l'import du dossier caché.
-3. Faire un commit sur `main`.
-4. Publier un nouveau tag/release `v0.4.0` ciblant **ce commit**.
-5. Vérifier le rond vert GitHub Actions et l'image GHCR `ghcr.io/tounenout/fullcalendar-planner:v0.4.0`.
-6. Sur TrueNAS, **modifier l'application existante** pour utiliser cette image ; conserver `31000:80`.
-7. Tester un déplacement, un redimensionnement, une édition et une suppression.
+1. Extraire ce ZIP et importer les fichiers à la racine du dépôt GitHub ; conserver `.github/workflows/docker.yml` déjà présent si le navigateur refuse les fichiers cachés.
+2. Commit sur `main`.
+3. Créer une release/tag **v0.4.1** pointant sur ce commit.
+4. Confirmer le rond vert GitHub Actions et la présence de l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.1`.
+5. Dans TrueNAS, éditer l'application **existante** et remplacer uniquement son tag d'image par `v0.4.1`. Conserver le port `31000:80`.
+6. Vérifier que la saisie d'une date finale d'un autre mois fonctionne, et que le sélecteur de couleur retrouve la couleur du bloc.
 
-Pour un retour arrière, remettre le tag d'image précédent `v0.3.4` dans TrueNAS.
+Retour arrière possible : `v0.4.0`.
 
-## Sources
+## Documentation
 
-- https://fullcalendar.io/docs/event-dragging-resizing
-- https://fullcalendar.io/docs/eventClick
-- https://fullcalendar.io/docs/Event-setProp
+- https://fullcalendar.io/docs/Event-setDates
 - https://fullcalendar.io/docs/event-object
+- https://github.com/fullcalendar/fullcalendar/issues/7183

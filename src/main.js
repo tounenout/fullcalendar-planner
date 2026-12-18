@@ -38,6 +38,8 @@ const eventForm = document.getElementById('event-form');
 const eventTitle = document.getElementById('event-title');
 const eventCategory = document.getElementById('event-category');
 const eventColor = document.getElementById('event-color');
+const eventStart = document.getElementById('event-start');
+const eventEnd = document.getElementById('event-end');
 const eventDeleteButton = document.getElementById('event-delete');
 const settingsDialog = document.getElementById('settings-dialog');
 const settingsForm = document.getElementById('settings-form');
@@ -93,6 +95,14 @@ function moveDay(dateString, offset) {
   const date = new Date(`${dateString}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
+}
+
+// Validation robuste des dates au format AAAA-MM-JJ, sans changer de fuseau.
+function isValidISODate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+
+  const date = new Date(`${value}T12:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 function readableDate(dateString) {
@@ -194,6 +204,9 @@ function openCreation(start, end) {
   document.getElementById('event-save').textContent = 'Créer le bloc';
   document.getElementById('event-error').textContent = '';
   document.getElementById('selected-dates').textContent = readableRange(start, end);
+  // La date de fin affichée est INCLUSE pour l'utilisateur.
+  eventStart.value = start;
+  eventEnd.value = moveDay(end, -1);
   eventColor.value = settings.colors[eventCategory.value];
   eventDialog.showModal();
   eventTitle.focus();
@@ -214,9 +227,12 @@ function openEdition(event) {
   eventTitle.value = event.title;
   const category = event.extendedProps.category;
   eventCategory.value = Object.hasOwn(settings.colors, category) ? category : 'autre';
-  eventColor.value = isHexColor(event.backgroundColor)
-    ? event.backgroundColor
-    : (isHexColor(eventColor.value) ? eventColor.value : settings.colors[eventCategory.value]);
+  // Dans FullCalendar v7, la couleur de l'événement est event.color.
+  eventColor.value = isHexColor(event.color)
+    ? event.color
+    : settings.colors[eventCategory.value];
+  eventStart.value = start;
+  eventEnd.value = moveDay(end, -1);
   eventDialog.showModal();
   eventTitle.focus();
 }
@@ -276,16 +292,31 @@ eventForm.addEventListener('submit', (event) => {
     return;
   }
 
+  // Contrôler les dates saisies avant de créer ou modifier un bloc.
+  const start = eventStart.value;
+  const inclusiveEnd = eventEnd.value;
+  const startIsValid = isValidISODate(start);
+  const endIsValid = isValidISODate(inclusiveEnd);
+
+  if (!startIsValid || !endIsValid || inclusiveEnd < start) {
+    document.getElementById('event-error').textContent =
+      'Vérifie les dates : la fin doit être égale ou postérieure au début.';
+    return;
+  }
+
+  // FullCalendar attend une fin EXCLUSIVE, soit le lendemain de la date choisie.
+  const exclusiveEnd = moveDay(inclusiveEnd, 1);
+
   if (editingEvent) {
-    // Les dates se modifient en glissant ou redimensionnant le bloc.
+    editingEvent.setDates(start, exclusiveEnd, { allDay: true });
     editingEvent.setProp('title', title);
     editingEvent.setProp('color', eventColor.value);
     editingEvent.setExtendedProp('category', eventCategory.value);
   } else if (selectedRange) {
     calendar.addEvent({
       title,
-      start: selectedRange.start,
-      end: selectedRange.end, // Date de fin exclusive.
+      start,
+      end: exclusiveEnd,
       allDay: true,
       color: eventColor.value,
       extendedProps: { category: eventCategory.value }
