@@ -202,6 +202,9 @@ const calendar = new Calendar(document.getElementById('calendar'), {
   editable: false,
   events: [],
   dayCellDidMount: decorateDay,
+  dayCellTopInnerClass(info) {
+    return info.isToday ? 'planner-today-number' : '';
+  },
   dateClick(info) {
     openEventDialog(info.dateStr, moveDay(info.dateStr, 1));
   },
@@ -231,7 +234,9 @@ eventForm.addEventListener('submit', (event) => {
     allDay: true,
     backgroundColor: eventColor.value,
     borderColor: eventColor.value,
-    extendedProps: { category: eventCategory.value }
+    extendedProps: {
+      category: eventCategory.value
+    }
   });
 
   eventDialog.close();
