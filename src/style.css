@@ -1,4 +1,4 @@
-/* FullCalendar Planner v0.5.6
+/* FullCalendar Planner v0.5.7
  * Feuille COMPLETE pour remplacer src/style.css (aucun fichier correctif requis).
  * SQLite, éléments du calendrier et données sont indépendants de cette feuille.
  */
@@ -27,7 +27,7 @@
   --weekday: #334155;
   --text: #e9f0fa;
   --muted: #b1bfd3;
-  --border: #29384c;
+  --border: #35465a;
   --dialog: #1d2b40;
   --input: #293a52;
   --secondary: #364960;
@@ -238,13 +238,19 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 
 
-/* Quadrillage discret en thème sombre : valeur distincte du fond des cases.
-   L'outline est placé à l'intérieur sans modifier la taille des cellules.
-   Il n'interfère pas avec le box-shadow du cadre du jour actuel. */
-:root[data-theme="dark"] #calendar .planner-day-cell {
-  outline: 1px solid #29384c;
-  outline-offset: -1px;
+/* V0.5.7 : grille sombre uniforme, y compris les cellules sans date.
+   Les lignes HTML du thème Classic peuvent avoir une bordure propre,
+   distincte de celle des cellules portant la classe planner-day-cell.
+   Pas d'outline superposé : cela évite le quadrillage irrégulier. */
+:root[data-theme="dark"] #calendar table,
+:root[data-theme="dark"] #calendar tbody,
+:root[data-theme="dark"] #calendar thead,
+:root[data-theme="dark"] #calendar tr,
+:root[data-theme="dark"] #calendar td,
+:root[data-theme="dark"] #calendar th {
+  border-color: #35465a !important;
 }
+:root[data-theme="dark"] #calendar .planner-day-cell,
 :root[data-theme="dark"] #calendar .planner-weekday-header {
-  border-color: #29384c;
+  border-color: #35465a !important;
 }
