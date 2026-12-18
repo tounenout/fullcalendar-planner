@@ -11,24 +11,22 @@
       <div>
         <p class="eyebrow">MON PLANNING</p>
         <h1>Calendrier annuel</h1>
-        <p class="subtitle">Clique sur un jour ou sélectionne une période pour créer un bloc.</p>
+        <p class="subtitle">Sélectionne des jours, déplace les blocs ou clique dessus pour les modifier.</p>
       </div>
       <div class="controls">
-        <span class="badge">Version 0.3.2</span>
+        <span class="badge">Version 0.4.0</span>
         <button type="button" id="settings-open" class="secondary">⚙ Paramètres</button>
       </div>
     </header>
-
     <div class="legend" aria-label="Légende des couleurs">
       <span><i class="swatch" id="legend-weekend"></i>Week-end</span>
       <span><i class="swatch" id="legend-holiday"></i>Jour férié</span>
       <span><i class="swatch" id="legend-school"></i>Vacances zone B</span>
     </div>
-
     <section class="card" aria-label="Calendrier annuel">
       <div id="calendar"></div>
     </section>
-    <footer>Les blocs restent temporaires. Les réglages sont enregistrés dans ce navigateur.</footer>
+    <footer>Prototype : les blocs sont temporaires et disparaissent au rechargement. Seuls les réglages sont enregistrés dans ce navigateur.</footer>
   </main>
 
   <dialog id="event-dialog" aria-labelledby="event-heading">
@@ -45,11 +43,12 @@
         <option value="autre">Autre</option>
       </select>
       <label for="event-color">Couleur du bloc</label>
-      <input id="event-color" type="color">
+      <input type="color" id="event-color">
       <p id="event-error" class="error" role="alert" aria-live="polite"></p>
       <div class="actions">
+        <button type="button" id="event-delete" class="danger" hidden>Supprimer</button>
         <button type="button" id="event-cancel" class="secondary">Annuler</button>
-        <button type="submit" class="primary">Créer le bloc</button>
+        <button type="submit" id="event-save" class="primary">Créer le bloc</button>
       </div>
     </form>
   </dialog>
@@ -57,7 +56,7 @@
   <dialog id="settings-dialog" aria-labelledby="settings-heading">
     <form id="settings-form">
       <h2 id="settings-heading">⚙ Paramètres</h2>
-      <p class="muted">Préférences enregistrées dans ce navigateur.</p>
+      <p class="muted">Préférences enregistrées uniquement dans ce navigateur.</p>
       <h3>Couleurs des blocs et du calendrier</h3>
       <div id="settings-colors"></div>
       <h3>Jour actuel (aujourd'hui)</h3>
@@ -73,7 +72,7 @@
           <option value="3">Épaisse (3 px)</option>
         </select>
       </div>
-      <p class="muted">Le fond reste inchangé. Le numéro du jour est en gras.</p>
+      <p class="muted">Aucun fond supplémentaire. Le numéro du jour reste en gras.</p>
       <div class="actions">
         <button type="button" id="settings-reset" class="secondary">Réinitialiser</button>
         <button type="button" id="settings-cancel" class="secondary">Annuler</button>

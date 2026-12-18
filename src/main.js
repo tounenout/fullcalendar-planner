@@ -33,24 +33,25 @@ const colorLabels = {
 
 const storageKey = 'fullcalendar-planner-colors-v1';
 const defaultToday = { borderColor: '#3b82f6', borderWidth: 2 };
-
 const eventDialog = document.getElementById('event-dialog');
 const eventForm = document.getElementById('event-form');
 const eventTitle = document.getElementById('event-title');
 const eventCategory = document.getElementById('event-category');
 const eventColor = document.getElementById('event-color');
+const eventDeleteButton = document.getElementById('event-delete');
 const settingsDialog = document.getElementById('settings-dialog');
 const settingsForm = document.getElementById('settings-form');
 const settingsColors = document.getElementById('settings-colors');
 
-let selectedRange = null;
 const holidayCache = new Map();
+let selectedRange = null;
+let editingEvent = null;
 
 function isHexColor(value) {
   return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
 }
 
-// Les anciens réglages de la V0.3 sont repris automatiquement.
+// Conservation du format de préférences introduit en V0.3.x.
 function loadSettings() {
   let saved = {};
 
@@ -61,9 +62,8 @@ function loadSettings() {
   }
 
   const colors = {};
-
-  for (const [key, fallback] of Object.entries(defaultColors)) {
-    colors[key] = isHexColor(saved[key]) ? saved[key] : fallback;
+  for (const [name, fallback] of Object.entries(defaultColors)) {
+    colors[name] = isHexColor(saved[name]) ? saved[name] : fallback;
   }
 
   return {
@@ -82,10 +82,11 @@ function loadSettings() {
 let settings = loadSettings();
 
 function dateKey(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0')
+  ].join('-');
 }
 
 function moveDay(dateString, offset) {
@@ -104,7 +105,21 @@ function readableDate(dateString) {
   }).format(date);
 }
 
-// Priorité : férié, puis vacances scolaires, puis week-end.
+function readableRange(start, exclusiveEnd) {
+  const finalDay = moveDay(exclusiveEnd, -1);
+  return start === finalDay
+    ? readableDate(start)
+    : `Du ${readableDate(start)} au ${readableDate(finalDay)}`;
+}
+
+function eventDates(event) {
+  // Pour un événement sur une seule journée, une fin peut être implicite.
+  const start = event.startStr;
+  const end = event.endStr || moveDay(start, 1);
+  return { start, end };
+}
+
+// Les fonds n'ont aucun lien avec les événements modifiables.
 function getDayCategory(date) {
   const key = dateKey(date);
   const year = Number(key.slice(0, 4));
@@ -132,15 +147,14 @@ function getDayCategory(date) {
   return { kind: 'normal', description: '' };
 }
 
-// FullCalendar fournit info.isToday : pas besoin d'inventer une date du jour.
 function decorateDay(info) {
   const { kind, description } = getDayCategory(info.date);
   const cell = info.el;
 
   if (kind !== 'normal') {
     cell.classList.add('planner-colored-day');
-    cell.style.setProperty('--day-custom-bg', settings.colors[kind]);
     cell.dataset.plannerKind = kind;
+    cell.style.setProperty('--day-custom-bg', settings.colors[kind]);
     cell.title = description;
   }
 
@@ -152,36 +166,57 @@ function decorateDay(info) {
 }
 
 function refreshVisualSettings() {
-  document.querySelectorAll('.planner-colored-day').forEach((cell) => {
+  for (const cell of document.querySelectorAll('.planner-colored-day')) {
     const kind = cell.dataset.plannerKind;
-    if (kind && settings.colors[kind]) {
+    if (settings.colors[kind]) {
       cell.style.setProperty('--day-custom-bg', settings.colors[kind]);
     }
-  });
+  }
 
-  document.querySelectorAll('.planner-today').forEach((cell) => {
+  for (const cell of document.querySelectorAll('.planner-today')) {
     cell.style.setProperty('--today-border-color', settings.today.borderColor);
     cell.style.setProperty('--today-border-width', `${settings.today.borderWidth}px`);
-  });
+  }
 
   for (const kind of ['weekend', 'holiday', 'school']) {
     document.getElementById(`legend-${kind}`).style.backgroundColor = settings.colors[kind];
   }
 }
 
-function openEventDialog(start, end) {
+function openCreation(start, end) {
   if (!start || !end || end <= start || eventDialog.open) return;
 
   selectedRange = { start, end };
+  editingEvent = null;
   eventForm.reset();
+  eventDeleteButton.hidden = true;
+  document.getElementById('event-heading').textContent = 'Nouveau bloc';
+  document.getElementById('event-save').textContent = 'Créer le bloc';
   document.getElementById('event-error').textContent = '';
-
-  const lastDay = moveDay(end, -1);
-  document.getElementById('selected-dates').textContent = start === lastDay
-    ? readableDate(start)
-    : `Du ${readableDate(start)} au ${readableDate(lastDay)}`;
-
+  document.getElementById('selected-dates').textContent = readableRange(start, end);
   eventColor.value = settings.colors[eventCategory.value];
+  eventDialog.showModal();
+  eventTitle.focus();
+}
+
+function openEdition(event) {
+  if (eventDialog.open) return;
+
+  editingEvent = event;
+  selectedRange = null;
+  eventForm.reset();
+  eventDeleteButton.hidden = false;
+  document.getElementById('event-heading').textContent = 'Modifier le bloc';
+  document.getElementById('event-save').textContent = 'Enregistrer';
+  document.getElementById('event-error').textContent = '';
+  const { start, end } = eventDates(event);
+  document.getElementById('selected-dates').textContent = readableRange(start, end);
+  eventTitle.value = event.title;
+  const category = event.extendedProps.category;
+  eventCategory.value = Object.hasOwn(settings.colors, category) ? category : 'autre';
+  eventColor.value = isHexColor(event.backgroundColor)
+    ? event.backgroundColor
+    : (isHexColor(eventColor.value) ? eventColor.value : settings.colors[eventCategory.value]);
   eventDialog.showModal();
   eventTitle.focus();
 }
@@ -199,17 +234,31 @@ const calendar = new Calendar(document.getElementById('calendar'), {
   buttonText: { today: "Aujourd'hui" },
   selectable: true,
   selectMirror: true,
-  editable: false,
+  editable: true,
+  eventStartEditable: true,
+  eventDurationEditable: true,
+  eventResizableFromStart: true,
   events: [],
   dayCellDidMount: decorateDay,
   dayCellTopInnerClass(info) {
     return info.isToday ? 'planner-today-number' : '';
   },
   dateClick(info) {
-    openEventDialog(info.dateStr, moveDay(info.dateStr, 1));
+    openCreation(info.dateStr, moveDay(info.dateStr, 1));
   },
   select(info) {
-    openEventDialog(info.startStr, info.endStr);
+    openCreation(info.startStr, info.endStr);
+  },
+  eventClick(info) {
+    info.jsEvent.preventDefault();
+    openEdition(info.event);
+  },
+  eventDrop(info) {
+    // FullCalendar gère le déplacement en mémoire. Rien à sauvegarder en V0.4.
+    // Le premier véritable test sera le comportement dans la vue multiMonthYear.
+  },
+  eventResize(info) {
+    // Même principe pour le redimensionnement.
   }
 });
 
@@ -219,32 +268,47 @@ eventCategory.addEventListener('change', () => {
 
 eventForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (!selectedRange) return;
 
   const title = eventTitle.value.trim();
   if (!title) {
     document.getElementById('event-error').textContent = 'Indique un intitulé.';
+    eventTitle.focus();
     return;
   }
 
-  calendar.addEvent({
-    title,
-    start: selectedRange.start,
-    end: selectedRange.end,
-    allDay: true,
-    color: eventColor.value,
-    extendedProps: {
-      category: eventCategory.value
-    }
-  });
+  if (editingEvent) {
+    // Les dates se modifient en glissant ou redimensionnant le bloc.
+    editingEvent.setProp('title', title);
+    editingEvent.setProp('color', eventColor.value);
+    editingEvent.setExtendedProp('category', eventCategory.value);
+  } else if (selectedRange) {
+    calendar.addEvent({
+      title,
+      start: selectedRange.start,
+      end: selectedRange.end, // Date de fin exclusive.
+      allDay: true,
+      color: eventColor.value,
+      extendedProps: { category: eventCategory.value }
+    });
+  }
 
-  
+  eventDialog.close();
+});
+
+eventDeleteButton.addEventListener('click', () => {
+  if (!editingEvent) return;
+
+  const answer = window.confirm(`Supprimer le bloc « ${editingEvent.title} » ?`);
+  if (!answer) return;
+
+  editingEvent.remove();
   eventDialog.close();
 });
 
 document.getElementById('event-cancel').addEventListener('click', () => eventDialog.close());
 eventDialog.addEventListener('close', () => {
   selectedRange = null;
+  editingEvent = null;
   calendar.unselect();
 });
 
@@ -254,16 +318,13 @@ function showSettings() {
   for (const [kind, label] of Object.entries(colorLabels)) {
     const row = document.createElement('div');
     row.className = 'setting-row';
-
     const text = document.createElement('label');
     text.htmlFor = `settings-${kind}`;
     text.textContent = label;
-
     const input = document.createElement('input');
     input.type = 'color';
     input.id = `settings-${kind}`;
     input.value = settings.colors[kind];
-
     row.append(text, input);
     settingsColors.append(row);
   }
@@ -275,12 +336,10 @@ function showSettings() {
 
 document.getElementById('settings-open').addEventListener('click', showSettings);
 document.getElementById('settings-cancel').addEventListener('click', () => settingsDialog.close());
-
 document.getElementById('settings-reset').addEventListener('click', () => {
-  for (const [kind, value] of Object.entries(defaultColors)) {
-    document.getElementById(`settings-${kind}`).value = value;
+  for (const [kind, color] of Object.entries(defaultColors)) {
+    document.getElementById(`settings-${kind}`).value = color;
   }
-
   document.getElementById('today-border-color').value = defaultToday.borderColor;
   document.getElementById('today-border-width').value = String(defaultToday.borderWidth);
 });
@@ -292,14 +351,12 @@ settingsForm.addEventListener('submit', (event) => {
   for (const kind of Object.keys(defaultColors)) {
     colors[kind] = document.getElementById(`settings-${kind}`).value;
   }
-
   const today = {
     borderColor: document.getElementById('today-border-color').value,
     borderWidth: Number(document.getElementById('today-border-width').value)
   };
-
   const saved = {
-    ...colors, // Format compatible avec les versions précédentes.
+    ...colors,
     todayBorderColor: today.borderColor,
     todayBorderWidth: today.borderWidth
   };

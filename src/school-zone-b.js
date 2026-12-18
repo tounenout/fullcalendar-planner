@@ -1,6 +1,5 @@
-// Vacances scolaires officielles, zone B, dates connues en 2026-2028.
-// Le début est INCLUS. La date de reprise est EXCLUE.
-// Les vendredis de départ après les cours ne sont pas coloriés.
+// Périodes scolaires zone B disponibles, départ inclus et reprise exclue.
+// Un vendredi de départ après la classe reste hors période colorée.
 export const schoolBreaks = [
   ['2026-10-17', '2026-11-02', 'Toussaint'],
   ['2026-12-19', '2027-01-04', 'Noël'],

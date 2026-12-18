@@ -1,4 +1,4 @@
-/* Feuille de style volontairement lisible et non minifiée. */
+/* Code source lisible : une propriété CSS par ligne. */
 * {
   box-sizing: border-box;
 }
@@ -97,7 +97,7 @@ h1 {
   min-height: 400px;
 }
 
-/* On garde la structure et les dimensions approuvées du calendrier. */
+/* On conserve la grille 3 x 4 et toutes les dimensions déjà approuvées. */
 .fc-toolbar-title {
   font-size: clamp(1rem, 2vw, 1.55rem);
 }
@@ -117,7 +117,6 @@ h1 {
   overflow: hidden;
 }
 
-/* Une seule couleur par fond : férié > vacances scolaires > week-end. */
 .planner-colored-day {
   background: var(--day-custom-bg) !important;
 }
@@ -126,7 +125,7 @@ h1 {
   background: transparent !important;
 }
 
-/* Aujourd'hui : jamais de fond supplémentaire, seulement un cadre. */
+/* Aujourd'hui : jamais de fond supplémentaire. */
 .planner-today {
   background: var(--day-custom-bg, white) !important;
   box-shadow: inset 0 0 0 var(--today-border-width, 2px)
@@ -137,7 +136,6 @@ h1 {
   background: transparent !important;
 }
 
-/* Numéro de la journée actuelle en gras */
 .planner-today-number {
   font-weight: 800 !important;
 }
@@ -238,6 +236,13 @@ button {
   background: #edf2f9;
   border: 1px solid #bdcadf;
   color: #17233c;
+}
+
+.danger {
+  background: #fff0f0;
+  border: 1px solid #a92d35;
+  color: #9e2730;
+  margin-right: auto;
 }
 
 button:focus-visible,

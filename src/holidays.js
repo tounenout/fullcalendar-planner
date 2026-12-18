@@ -13,14 +13,14 @@ function easterSunday(year) {
   const k = c % 4;
   const l = (32 + 2 * e + 2 * i - h - k) % 7;
   const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const result = h + l - 7 * m + 114;
-  return new Date(Date.UTC(year, Math.floor(result / 31) - 1, result % 31 + 1));
+  const value = h + l - 7 * m + 114;
+  return new Date(Date.UTC(year, Math.floor(value / 31) - 1, value % 31 + 1));
 }
 
 function shifted(date, offset) {
-  const shiftedDate = new Date(date);
-  shiftedDate.setUTCDate(date.getUTCDate() + offset);
-  return shiftedDate.toISOString().slice(0, 10);
+  const copy = new Date(date);
+  copy.setUTCDate(date.getUTCDate() + offset);
+  return copy.toISOString().slice(0, 10);
 }
 
 export function holidaysForYear(year) {
@@ -34,8 +34,7 @@ export function holidaysForYear(year) {
     ['11-11', 'Armistice de 1918'],
     ['12-25', 'Noël']
   ];
-
-  const results = new Map(fixed.map(([date, name]) => [`${year}-${date}`, name]));
+  const dates = new Map(fixed.map(([day, name]) => [`${year}-${day}`, name]));
   const easter = easterSunday(year);
 
   for (const [offset, name] of [
@@ -43,8 +42,7 @@ export function holidaysForYear(year) {
     [39, 'Ascension'],
     [50, 'Lundi de Pentecôte']
   ]) {
-    results.set(shifted(easter, offset), name);
+    dates.set(shifted(easter, offset), name);
   }
-
-  return results;
+  return dates;
 }
