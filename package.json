@@ -1,12 +1,11 @@
 {
   "name": "fullcalendar-planner",
+  "version": "0.3.2",
   "private": true,
-  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
-    "preview": "vite preview --host 0.0.0.0"
+    "build": "vite build"
   },
   "dependencies": {
     "fullcalendar": "7.1.5",
