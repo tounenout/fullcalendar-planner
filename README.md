@@ -1,43 +1,33 @@
-# FullCalendar Planner v0.4.4
+# FullCalendar Planner v0.4.5
 
-## Nouveauté : thèmes
+## Correctifs visuels
 
-Le bouton **⚙ Paramètres** contient une section **Apparence** :
+- Thème sombre : fond extérieur `#0B1120`, fond entre les mois `#111827`.
+- Titres des mois blancs en thème sombre.
+- Contraste automatique noir / blanc pour les chiffres des week-ends, jours fériés et vacances zone B.
+- Calcul sRGB fondé sur la luminance WCAG dans `src/contrast.js`.
+- Modification des couleurs dans Paramètres : recalcul immédiat du contraste des chiffres.
+- Le texte des nouveaux blocs est aussi contrasté automatiquement ; l'affichage final dépend du thème FullCalendar et reste à valider.
 
-- ☀️ Clair (par défaut, conserve l'expérience des versions précédentes).
-- 🌙 Sombre (fond ardoise, cases ordinaires foncées, texte clair).
-- 💻 Automatique (suit le thème clair/sombre du système d'exploitation).
+## Tout le reste conservé
 
-Le choix est enregistré dans le `localStorage` existant, à côté des réglages des couleurs et du cadre d'aujourd'hui. En mode Automatique, l'interface suit les changements du système sans rechargement.
+- Thèmes Clair / Sombre / Automatique ; choix mémorisé dans le navigateur.
+- Deux blocs avant `+N`, hauteur minimale `80px`.
+- Grille annuelle 3 × 4, sélection à la souris, drag & drop, redimensionnement et édition.
+- Préférences couleurs conservées dans le navigateur ; blocs temporaires jusqu'à SQLite.
+- Port TrueNAS `31000:80`.
 
-## Autre correction
-
-- Le gris perle apparaît maintenant **derrière le calendrier et entre les mois**, et pas uniquement autour de la carte.
-- Deux blocs visibles avant `+N` : réglage `dayMaxEvents: 2` conservé.
-- Hauteur minimale : **80 px**.
-- Grille annuelle 3 × 4, en-têtes hebdomadaires contrastés et défilement conservés.
-- Aucun changement de logique des blocs, du glisser-déposer ou des jours fériés et scolaires.
-
-## Limitations
-
-- Les fonds de jours fériés, vacances scolaires et week-ends conservent leurs couleurs choisies, y compris en mode sombre. Si tu as choisi une couleur très foncée, vérifie le contraste avec le numéro de date.
-- Les événements sont toujours **temporaires**, perdus au rechargement ; SQLite viendra ensuite.
-- Les préférences sont conservées uniquement dans le navigateur actuel.
-- La compilation Docker et le rendu réel de FullCalendar restent à valider sur TrueNAS.
-
-## Installation
+## Publication
 
 1. Extraire le ZIP et remplacer les fichiers à la racine du dépôt GitHub.
-2. Commit sur `main`.
-3. Créer le tag/release **v0.4.4** sur ce commit.
-4. Confirmer Github Actions au vert et l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.4`.
-5. Dans **l'application TrueNAS existante**, changer uniquement le tag de l'image par `v0.4.4`.
-6. Conserver le port **31000:80**.
-7. Tester Clair, Sombre et Automatique depuis Paramètres, puis la création et le déplacement des blocs.
+2. Commit sur `main`, puis publier release/tag `v0.4.5` ciblant ce commit.
+3. Vérifier le rond vert GitHub Actions et l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.5`.
+4. Dans TrueNAS, éditer **l'application existante** et remplacer le tag par `v0.4.5`, sans changer `31000:80`.
+5. Tester en mode sombre les titres, les nouveaux fonds et les chiffres sur plusieurs couleurs claires et foncées.
 
-Retour arrière : rétablir l'image `v0.4.3`.
+Retour arrière possible : `v0.4.4`.
 
-## Références
+## Sources
 
+- https://www.w3.org/WAI/WCAG21/Understanding/relative-luminance.html
 - https://fullcalendar.io/docs/custom-themes
-- https://fullcalendar.io/docs/day-cell-render-hooks

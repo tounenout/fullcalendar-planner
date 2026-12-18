@@ -1,5 +1,5 @@
 // Vacances scolaires zone B : début inclus et reprise exclue.
-// Le vendredi avant un départ le samedi n'est pas colorié.
+// Un vendredi de départ après les cours reste un jour de classe.
 export const schoolBreaks = [
   ['2026-10-17', '2026-11-02', 'Toussaint'],
   ['2026-12-19', '2027-01-04', 'Noël'],
@@ -11,7 +11,6 @@ export const schoolBreaks = [
   ['2028-02-05', '2028-02-21', 'Hiver'],
   ['2028-04-08', '2028-04-24', 'Printemps']
 ];
-
 export const noSchoolExtra = new Map([
   ['2027-05-07', 'Pont scolaire'],
   ['2028-05-26', 'Pont scolaire'],
