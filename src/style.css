@@ -1,4 +1,4 @@
-/* FullCalendar Planner v0.5.4
+/* FullCalendar Planner v0.5.6
  * Feuille COMPLETE pour remplacer src/style.css (aucun fichier correctif requis).
  * SQLite, éléments du calendrier et données sont indépendants de cette feuille.
  */
@@ -117,25 +117,16 @@ h1 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.4rem); }
   border-radius: 12px;
 }
 
-/* V0.5.4 : les en-têtes de mois, y compris leurs liens et textes internes.
- * Le titre varie selon les versions / thèmes FullCalendar. Ces sélecteurs
- * couvrent les structures multimois sans modifier les cellules datées.
- * Priorité spécifique au sombre placée APRÈS les règles du thème clair.
- */
-#calendar .fc-multimonth-title,
-#calendar .fc-multimonth-title *,
-#calendar .fc-multimonth-header,
-#calendar .fc-multimonth-header *,
-#calendar .fc-multimonth-month > :first-child,
-#calendar .fc-multimonth-month > :first-child * {
+/* Titres des mois : nos classes sont posées par FullCalendar via
+   singleMonthHeaderClass / singleMonthHeaderInnerClass. */
+#calendar .planner-month-title, #calendar .planner-month-title-inner,
+#calendar .planner-month-title a, #calendar .planner-month-title-inner a {
   color: #17233c !important;
 }
-:root[data-theme="dark"] #calendar .fc-multimonth-title,
-:root[data-theme="dark"] #calendar .fc-multimonth-title *,
-:root[data-theme="dark"] #calendar .fc-multimonth-header,
-:root[data-theme="dark"] #calendar .fc-multimonth-header *,
-:root[data-theme="dark"] #calendar .fc-multimonth-month > :first-child,
-:root[data-theme="dark"] #calendar .fc-multimonth-month > :first-child * {
+:root[data-theme="dark"] #calendar .planner-month-title,
+:root[data-theme="dark"] #calendar .planner-month-title-inner,
+:root[data-theme="dark"] #calendar .planner-month-title a,
+:root[data-theme="dark"] #calendar .planner-month-title-inner a {
   color: #ffffff !important;
 }
 
@@ -246,11 +237,3 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .setting-row select { max-width: 100%; }
 }
 
-/* V0.5.5 : classe exacte observée dans Edge sur le texte « janvier ».
-   Correctif ciblé, sans toucher aux couleurs des cellules. */
-#calendar .fc-classic-1Po.fc-classic-DIS {
-  color: #17233c !important;
-}
-:root[data-theme="dark"] #calendar .fc-classic-1Po.fc-classic-DIS {
-  color: #ffffff !important;
-}

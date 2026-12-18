@@ -1,1 +1,9 @@
-{"name":"fullcalendar-planner","version":"0.5.5","type":"module","private":true,"scripts":{"dev":"vite --host 0.0.0.0","build":"vite build"},"dependencies":{"fullcalendar":"7.1.5","temporal-polyfill":"1.0.8"},"devDependencies":{"vite":"6.3.5"}}
+{
+  "name": "fullcalendar-planner",
+  "version": "0.5.6",
+  "type": "module",
+  "private": true,
+  "scripts": { "dev": "vite --host 0.0.0.0", "build": "vite build" },
+  "dependencies": { "fullcalendar": "7.1.5", "temporal-polyfill": "1.0.8" },
+  "devDependencies": { "vite": "6.3.5" }
+}

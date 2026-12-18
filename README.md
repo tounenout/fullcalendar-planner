@@ -1,14 +1,33 @@
-# Patch de mise à jour v0.5.1 (sur le dépôt v0.5.0 existant)
+# FullCalendar Planner 0.5.6 : rework ciblé, sans migration de données
 
-Ce ZIP ne contient **que les quatre fichiers modifiés**, pas la totalité du dépôt.
-Dans ton dépôt GitHub déjà en v0.5.0, remplacer :
-- `src/style.css` : correction des fonds entre les mois / titres sombres.
-- `index.html` : badge 0.5.1 ; aucun changement aux identifiants HTML utilisés par le JS.
-- `package.json` : numéro de version 0.5.1.
-- `compose.truenas.yaml` : image 0.5.1 et **montage bind vers ton dataset actuel**.
+## Les fichiers fournis sont complets
 
-**Ne pas supprimer** `src/main.js`, `backend/server.py`, `Dockerfile`, ni les autres fichiers de la v0.5.0. Ils restent nécessaires pour SQLite.
+Cette archive est une **mise à jour à appliquer au dépôt Git existant v0.5.5**. Elle **ne contient pas** tout le dépôt : les fichiers absents ne doivent surtout pas être supprimés.
 
-Conserver le dataset `/mnt/pool1/FullCalendar/data` et sa base `planner.db`. Installer comme d'habitude : commit, tag `v0.5.1`, workflow GHCR, puis modifier l'image de l'app TrueNAS. Conserver le montage existant `/mnt/pool1/FullCalendar/data:/data` et `31000:80`. Lancement sans accès externe direct : l'API n'a pas encore de contrôle d'accès propre.
+Remplacer directement :
+- `src/main.js` : consolidation des hooks officiels des titres de mois, logique de planning conservée ;
+- `src/style.css` : feuille principale complète consolidée sans sélecteur `fc-classic-1Po` ;
+- `index.html` : badge 0.5.6 ;
+- `package.json` : version 0.5.6.
 
-Vérifier dans le navigateur l'absence du blanc entre les mois, les noms des mois en blanc dans le mode sombre, la persistance SQLite après redémarrage. La compilation GitHub et le rendu n'ont pas été reproduits dans cet environnement.
+Supprimer **si présents** `src/month-header-fix.css` et **son import** (le nouveau `main.js` ne l'importe plus).
+
+Ne pas supprimer ni modifier : `backend/server.py`, `src/contrast.js`, `src/holidays.js`, `src/school-zone-b.js`, `Dockerfile`, `.github/workflows/docker.yml`, la configuration TrueNAS, ou le dataset SQLite.
+
+## Déploiement
+
+1. Appliquer ces quatre fichiers à ton dépôt actuel sur `main` et commiter.
+2. Créer le tag / release **v0.5.6** sur ce commit.
+3. Attendre que GitHub Actions confirme la compilation de `ghcr.io/tounenout/fullcalendar-planner:v0.5.6`.
+4. Dans TrueNAS, modifier uniquement **le tag de l'image**.
+5. Vérifier la grille, les titres des mois (noirs en clair / blancs en sombre), et la présence des données après redémarrage.
+
+**Conserver** l'existant : `/mnt/pool1/FullCalendar/data:/data` et `31000:80`.
+
+## Démarche
+
+Les titres des mois sont désormais ciblés avec `singleMonthHeaderClass` et `singleMonthHeaderInnerClass`, mécanismes publics de FullCalendar v7. L'ancien sélecteur généré `fc-classic-1Po.fc-classic-DIS` a été éliminé.
+
+La syntaxe JavaScript et l'intégrité du ZIP ont été contrôlées ; le build Docker et le rendu final sont à confirmer sur ton infrastructure.
+
+Documentation : https://fullcalendar.io/docs/single-month-header-render-hooks
