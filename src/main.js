@@ -254,14 +254,22 @@ $('event-form').addEventListener('submit',async event=>{
   busy=true;
   try {
     await api(currentId?`/api/events/${currentId}`:'/api/events',currentId?'PUT':'POST',payload);
-    await refreshEvents();$('event-dialog').close();status('Bloc enregistré dans SQLite ✓');
+    await refreshEvents();
+    // Les compteurs dépendent de la base, pas de l'état caché de l'interface.
+    await refreshCategories();
+    $('event-dialog').close();status('Bloc enregistré dans SQLite ✓');
   } catch(err){$('event-error').textContent=`Enregistrement impossible : ${err.message}`;}
   finally {busy=false;}
 });
 $('event-delete').addEventListener('click',async()=>{
   if(!ready||busy||!currentId||!confirm('Supprimer définitivement ce bloc ?'))return;
   busy=true;
-  try {await api(`/api/events/${currentId}`,'DELETE');await refreshEvents();$('event-dialog').close();status('Bloc supprimé ✓');}
+  try {
+    await api(`/api/events/${currentId}`,'DELETE');
+    await refreshEvents();
+    await refreshCategories();
+    $('event-dialog').close();status('Bloc supprimé ✓');
+  }
   catch(err){$('event-error').textContent=err.message;}
   finally{busy=false;}
 });
@@ -276,13 +284,22 @@ function colorInputs(group,keys) {
     row.append(label,picker);container.append(row);
   }
 }
-$('settings-open').addEventListener('click',()=>{
-  if(!ready||busy)return;
+$('settings-open').addEventListener('click',async()=>{
+  if(!ready||busy||categoryBusy||$('settings-dialog').open)return;
   $('theme-mode').value=settings.theme;
   $('today-border-color').value=settings.todayBorderColor;
   $('today-border-width').value=String(settings.todayBorderWidth);
-  colorInputs('calendar-colors',calendarKinds);renderCategories();
-  $('settings-error').textContent='';$('settings-dialog').showModal();
+  colorInputs('calendar-colors',calendarKinds);
+  $('settings-error').textContent='';
+  categoryError('');
+  try {
+    // Relecture systématique de SQLite à chaque ouverture, sans F5.
+    await refreshCategories();
+    renderCategories();
+    $('settings-dialog').showModal();
+  } catch(err) {
+    status(`Impossible d'actualiser les types : ${err.message}`,true);
+  }
 });
 $('settings-cancel').addEventListener('click',()=>{if(!busy)$('settings-dialog').close();});
 $('settings-reset').addEventListener('click',()=>{

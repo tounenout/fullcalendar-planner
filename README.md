@@ -1,52 +1,28 @@
-# FullCalendar Planner V0.6.0 : types d'événements personnalisables
+# Correctif FullCalendar Planner v0.6.1
 
-## Nouveautés
-
-- Créer, renommer, recolorer et supprimer des types depuis **Paramètres > Types d’événements**.
-- Les nouveaux types apparaissent immédiatement dans le sélecteur de création/modification de bloc.
-- Les types et leurs couleurs sont enregistrés dans SQLite (`event_categories`).
-- Les types historiques (Congés, RTT, Vacances personnelles, Autre) sont migrés automatiquement.
-- Les blocs existants conservent leur catégorie, leur couleur personnalisée et leurs dates.
-- La suppression d'un type utilisé par des blocs est refusée : modifier ces blocs d'abord.
-- Une modification de la couleur d'un type s'applique aux futurs blocs de ce type, **pas aux blocs déjà posés**.
-
-## Déploiement depuis le dépôt existant
-
-**Ce ZIP est une mise à jour de fichiers complets, pas un dépôt autonome.** Remplacer uniquement :
-
-- `backend/server.py`
+Ce patch contient **trois fichiers complets** à remplacer dans ton dépôt v0.6.0 :
 - `src/main.js`
-- `src/style.css`
 - `index.html`
 - `package.json`
 
-Ne supprimer **aucun** autre fichier (`Dockerfile`, `src/contrast.js`, `src/holidays.js`, `src/school-zone-b.js`, workflow GitHub, etc.).
+Il n'est **pas** autonome : garder tous les autres fichiers et le backend v0.6.0.
 
-1. **Sauvegarder `planner.db` avec l'application arrêtée ou via une sauvegarde SQLite cohérente avant cette première migration.**
-2. Mettre à jour ces fichiers dans le dépôt, commit sur `main`.
-3. Créer le tag / release `v0.6.0`, vérifier le build GitHub Actions.
-4. Dans TrueNAS, changer **uniquement** l'image vers `ghcr.io/tounenout/fullcalendar-planner:v0.6.0`.
-5. Conserver `31000:80` et `/mnt/pool1/FullCalendar/data:/data`.
+## Correctif
+- À chaque ouverture des Paramètres : lecture de `/api/categories` donc recalcul des `usage_count` depuis SQLite, puis rafraîchissement du bouton Supprimer.
+- Après création, modification ou suppression d'un bloc : actualisation des compteurs de types.
+- Un type utilisé garde Supprimer désactivé ; un type sans bloc peut être supprimé.
+- Le serveur continue à interdire la suppression lorsqu'un type est utilisé.
 
-La base SQLite est migrée automatiquement au premier démarrage. Ne pas supprimer ni réinitialiser le dataset.
+## Installation
+1. Appliquer les trois fichiers, commit sur `main`.
+2. Tag `v0.6.1`, vérifier GitHub Actions puis l'image GHCR.
+3. Dans TrueNAS, changer uniquement l'image en `ghcr.io/tounenout/fullcalendar-planner:v0.6.1`.
+4. Conserver le montage `/mnt/pool1/FullCalendar/data:/data` et le port `31000:80`.
 
-## Tests conseillés
+## Test
+1. Créer un type non utilisé : Supprimer est disponible.
+2. Créer un événement de ce type puis ouvrir Paramètres : Supprimer est grisé.
+3. Supprimer ou réaffecter cet événement, puis rouvrir Paramètres **sans F5** : Supprimer est actif.
+4. Refaire le test après redémarrage pour confirmer la persistance SQLite.
 
-1. Vérifier la présence des blocs existants après mise à jour.
-2. Créer un type « Formation » avec une couleur personnalisée.
-3. Créer un bloc de type « Formation » ; F5 ; vérifier qu'il reste.
-4. Renommer « Formation » ; vérifier que le bloc existe toujours.
-5. Modifier la couleur du type : vérifier qu'elle est proposée pour un **nouveau** bloc.
-6. Tenter de supprimer le type utilisé : le bouton doit être désactivé.
-7. Réaffecter/supprimer le bloc, puis supprimer le type.
-8. Redémarrer TrueNAS et vérifier types, paramètres et blocs.
-9. Vérifier les thèmes clair/sombre, en particulier les contours des mois.
-
-## Limites
-
-- Pas de réorganisation manuelle des types par glisser-déposer.
-- Pas de recoloration rétroactive des blocs.
-- Les modifications de types sont enregistrées immédiatement via leurs propres boutons ; le bouton global Enregistrer reste dédié aux paramètres généraux.
-- API non authentifiée en interne : conserver les protections d'accès habituelles.
-
-Vérifications locales : syntaxe JavaScript/Python, tests de migration SQLite et API. La compilation Docker et le rendu réel sont à confirmer sur TrueNAS.
+Le schéma SQL ne change pas en V0.6.1. Rendu navigateur et compilation Docker non testés localement.
