@@ -83,7 +83,7 @@ function refreshCalendarColors(){
  document.documentElement.style.setProperty('--weekend-color',colors.weekend)
  document.documentElement.style.setProperty('--holiday-color',colors.holiday)
  document.documentElement.style.setProperty('--school-color',colors.school)
- document.querySelectorAll('.fc .custom-day').forEach(cell=>{const kind=cell.classList.contains('kind-holiday')?'holiday':cell.classList.contains('kind-school')?'school':'weekend';cell.style.setProperty('--day-custom-bg',colors[kind])})
+ document.querySelectorAll('.custom-day').forEach(cell=>{const kind=cell.classList.contains('kind-holiday')?'holiday':cell.classList.contains('kind-school')?'school':'weekend';cell.style.setProperty('--day-custom-bg',colors[kind])})
 }
 // garder la catégorie en classe pour une actualisation visuelle immédiate
 function addClassToCell(info){decorateCell(info);const detail=dayInfo(iso(info.date),info.date);if(detail.kind!=='normal')info.el.classList.add(`kind-${detail.kind}`)}
