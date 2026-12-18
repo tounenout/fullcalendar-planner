@@ -1,4 +1,4 @@
-/* FullCalendar Planner v0.5.7
+/* FullCalendar Planner : correctif cellules vides
  * Feuille COMPLETE pour remplacer src/style.css (aucun fichier correctif requis).
  * SQLite, éléments du calendrier et données sont indépendants de cette feuille.
  */
@@ -238,19 +238,11 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 
 
-/* V0.5.7 : grille sombre uniforme, y compris les cellules sans date.
-   Les lignes HTML du thème Classic peuvent avoir une bordure propre,
-   distincte de celle des cellules portant la classe planner-day-cell.
-   Pas d'outline superposé : cela évite le quadrillage irrégulier. */
-:root[data-theme="dark"] #calendar table,
-:root[data-theme="dark"] #calendar tbody,
-:root[data-theme="dark"] #calendar thead,
-:root[data-theme="dark"] #calendar tr,
-:root[data-theme="dark"] #calendar td,
-:root[data-theme="dark"] #calendar th {
+/* Cases hors mois : sélection par rôle et état ARIA plutôt que classes générées.
+   Les cellules désactivées restent foncées et leur grille est harmonisée. */
+:root[data-theme="dark"] #calendar [role="cell"][aria-disabled="true"] {
+  background-color: #111827 !important;
   border-color: #35465a !important;
-}
-:root[data-theme="dark"] #calendar .planner-day-cell,
-:root[data-theme="dark"] #calendar .planner-weekday-header {
-  border-color: #35465a !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
