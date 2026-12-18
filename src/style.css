@@ -27,7 +27,7 @@
   --weekday: #334155;
   --text: #e9f0fa;
   --muted: #b1bfd3;
-  --border: #41536d;
+  --border: #29384c;
   --dialog: #1d2b40;
   --input: #293a52;
   --secondary: #364960;
@@ -237,3 +237,14 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .setting-row select { max-width: 100%; }
 }
 
+
+/* Quadrillage discret en thème sombre : valeur distincte du fond des cases.
+   L'outline est placé à l'intérieur sans modifier la taille des cellules.
+   Il n'interfère pas avec le box-shadow du cadre du jour actuel. */
+:root[data-theme="dark"] #calendar .planner-day-cell {
+  outline: 1px solid #29384c;
+  outline-offset: -1px;
+}
+:root[data-theme="dark"] #calendar .planner-weekday-header {
+  border-color: #29384c;
+}
