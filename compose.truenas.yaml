@@ -1,7 +1,7 @@
 services:
   fullcalendar-planner:
-    image: ghcr.io/tounenout/fullcalendar-planner:v0.2.0
+    image: ghcr.io/tounenout/fullcalendar-planner:v0.3.0
     pull_policy: always
     restart: unless-stopped
     ports:
-      - "18080:80"
+      - "31000:80"

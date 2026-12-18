@@ -1,37 +1,7 @@
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>FullCalendar Planner</title>
-</head>
-<body>
-<main class="page">
-  <header class="topbar">
-    <div><p class="eyebrow">MON PLANNING</p><h1>Calendrier annuel</h1><p class="subtitle">Clique sur un jour ou sélectionne plusieurs jours pour créer un bloc.</p></div>
-    <div class="badge">Version 0.2.0</div>
-  </header>
-  <section class="card" aria-label="Calendrier annuel"><div id="calendar"></div></section>
-  <footer>Prototype : les blocs créés sont temporaires et disparaissent au rechargement. La sauvegarde viendra ensuite.</footer>
-</main>
-<dialog id="event-dialog" aria-labelledby="event-dialog-title">
-  <form id="event-form" class="event-form">
-    <h2 id="event-dialog-title">Nouveau bloc</h2>
-    <p id="selected-dates" class="selected-dates"></p>
-    <label for="event-title">Intitulé</label>
-    <input id="event-title" name="title" type="text" maxlength="80" placeholder="Ex. Vacances d'été" required />
-    <label for="event-category">Catégorie</label>
-    <select id="event-category" name="category">
-      <option value="conges">Congés</option>
-      <option value="rtt">RTT</option>
-      <option value="vacances">Vacances</option>
-      <option value="autre">Autre</option>
-    </select>
-    <div id="form-error" class="form-error" role="alert" aria-live="polite"></div>
-    <div class="dialog-actions"><button type="button" id="cancel-event" class="secondary">Annuler</button><button type="submit" class="primary">Créer le bloc</button></div>
-  </form>
-</dialog>
-<script type="module" src="/src/main.js"></script>
-</body>
-</html>
+<!doctype html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FullCalendar Planner</title></head><body>
+<main class="page"><header class="topbar"><div><p class="eyebrow">MON PLANNING</p><h1>Calendrier annuel</h1><p class="subtitle">Clique sur un jour ou sélectionne plusieurs jours pour créer un bloc.</p></div><div class="controls"><span class="badge">Version 0.3.0</span><button id="settings-open" type="button" class="button-outlined">⚙ Paramètres</button></div></header>
+<div class="legend"><span><i class="swatch weekend"></i>Week-end</span><span><i class="swatch holiday"></i>Jour férié</span><span><i class="swatch school"></i>Vacances zone B</span></div>
+<section class="card" aria-label="Calendrier annuel"><div id="calendar"></div></section><footer>Blocs temporaires : recharger la page les efface. Seules les couleurs sont conservées dans ce navigateur. Dates scolaires intégrées : 2026–2028 (selon disponibilité officielle).</footer></main>
+<dialog id="event-dialog"><form id="event-form"><h2>Nouveau bloc</h2><p id="selected-dates" class="muted"></p><label for="event-title">Intitulé</label><input id="event-title" required maxlength="80" placeholder="Ex. Vacances d'été"><label for="event-category">Type</label><select id="event-category"><option value="conges">Congés</option><option value="rtt">RTT</option><option value="vacances">Vacances personnelles</option><option value="autre">Autre</option></select><label for="event-color">Couleur du bloc (modifiable)</label><input id="event-color" type="color"><div id="event-error" role="alert" aria-live="polite"></div><div class="actions"><button id="event-cancel" type="button" class="button-outlined">Annuler</button><button class="primary" type="submit">Créer le bloc</button></div></form></dialog>
+<dialog id="settings-dialog"><form id="settings-form"><h2>⚙ Paramètres des couleurs</h2><p class="muted">Préférences enregistrées dans ce navigateur uniquement.</p><div id="settings-colors"></div><div class="actions"><button type="button" id="settings-reset" class="button-outlined">Réinitialiser</button><button type="button" id="settings-cancel" class="button-outlined">Annuler</button><button type="submit" class="primary">Enregistrer</button></div></form></dialog>
+<script type="module" src="/src/main.js"></script></body></html>
