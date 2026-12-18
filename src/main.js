@@ -7,6 +7,7 @@ import 'fullcalendar/skeleton.css';
 import 'fullcalendar/themes/classic/theme.css';
 import 'fullcalendar/themes/classic/palette.css';
 import './style.css';
+import './month-header-fix.css';
 import { preferredTextColor } from './contrast.js';
 import { holidaysForYear } from './holidays.js';
 import { schoolBreaks, noSchoolExtra } from './school-zone-b.js';
