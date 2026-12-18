@@ -1,6 +1,5 @@
-// Jours fériés, France métropolitaine (régime général).
+// France métropolitaine, régime général.
 function easterSunday(year) {
-  // Algorithme grégorien de Meeus/Jones/Butcher.
   const a = year % 19;
   const b = Math.floor(year / 100);
   const c = year % 100;
@@ -13,8 +12,8 @@ function easterSunday(year) {
   const k = c % 4;
   const l = (32 + 2 * e + 2 * i - h - k) % 7;
   const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const result = h + l - 7 * m + 114;
-  return new Date(Date.UTC(year, Math.floor(result / 31) - 1, result % 31 + 1));
+  const n = h + l - 7 * m + 114;
+  return new Date(Date.UTC(year, Math.floor(n / 31) - 1, n % 31 + 1));
 }
 
 function shifted(date, offset) {
@@ -34,15 +33,15 @@ export function holidaysForYear(year) {
     ['11-11', 'Armistice de 1918'],
     ['12-25', 'Noël']
   ];
-  const result = new Map(fixed.map(([day, label]) => [`${year}-${day}`, label]));
+  const dates = new Map(fixed.map(([day, name]) => [`${year}-${day}`, name]));
   const easter = easterSunday(year);
 
-  for (const [offset, label] of [
+  for (const [offset, name] of [
     [1, 'Lundi de Pâques'],
     [39, 'Ascension'],
     [50, 'Lundi de Pentecôte']
   ]) {
-    result.set(shifted(easter, offset), label);
+    dates.set(shifted(easter, offset), name);
   }
-  return result;
+  return dates;
 }

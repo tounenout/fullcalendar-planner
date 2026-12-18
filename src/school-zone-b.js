@@ -1,5 +1,5 @@
-// Dates officielles connues pour la zone B, début inclus et reprise exclue.
-// Ne pas colorier le vendredi si les vacances ne débutent qu'après les cours.
+// Vacances scolaires zone B : début inclus et reprise exclue.
+// Le vendredi avant un départ le samedi n'est pas colorié.
 export const schoolBreaks = [
   ['2026-10-17', '2026-11-02', 'Toussaint'],
   ['2026-12-19', '2027-01-04', 'Noël'],

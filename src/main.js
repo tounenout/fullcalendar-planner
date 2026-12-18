@@ -33,6 +33,7 @@ const colorLabels = {
 
 const storageKey = 'fullcalendar-planner-colors-v1';
 const defaultToday = { borderColor: '#3b82f6', borderWidth: 2 };
+const themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 const eventDialog = document.getElementById('event-dialog');
 const eventForm = document.getElementById('event-form');
 const eventTitle = document.getElementById('event-title');
@@ -44,17 +45,17 @@ const eventDeleteButton = document.getElementById('event-delete');
 const settingsDialog = document.getElementById('settings-dialog');
 const settingsForm = document.getElementById('settings-form');
 const settingsColors = document.getElementById('settings-colors');
+const holidayCache = new Map();
 
 let selectedRange = null;
 let editingEvent = null;
 let settings = loadSettings();
-const holidayCache = new Map();
 
 function isHexColor(value) {
-  return typeof value === 'string' && /^#[\da-fA-F]{6}$/.test(value);
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
 }
 
-// Conserver les réglages enregistrés par les versions 0.3 et 0.4.
+// Compatibilité avec les réglages enregistrés par les versions précédentes.
 function loadSettings() {
   let saved = {};
 
@@ -71,6 +72,7 @@ function loadSettings() {
 
   return {
     colors,
+    theme: ['light', 'dark', 'auto'].includes(saved.theme) ? saved.theme : 'light',
     today: {
       borderColor: isHexColor(saved.todayBorderColor)
         ? saved.todayBorderColor
@@ -81,6 +83,22 @@ function loadSettings() {
     }
   };
 }
+
+function applyTheme() {
+  const effectiveTheme = settings.theme === 'auto'
+    ? (themeQuery.matches ? 'dark' : 'light')
+    : settings.theme;
+
+  document.documentElement.dataset.theme = effectiveTheme;
+  document.documentElement.style.colorScheme = effectiveTheme;
+}
+
+themeQuery.addEventListener('change', () => {
+  if (settings.theme === 'auto') applyTheme();
+});
+
+// Appliquer immédiatement le thème avant le rendu de FullCalendar.
+applyTheme();
 
 function dateKey(date) {
   const year = date.getFullYear();
@@ -117,7 +135,7 @@ function readableRange(start, exclusiveEnd) {
     : `Du ${readableDate(start)} au ${readableDate(lastDay)}`;
 }
 
-// Toujours séparés des événements utilisateur : les fonds ne bougent pas.
+// Priorité des fonds : férié, vacances scolaires, week-end.
 function dayCategory(date) {
   const key = dateKey(date);
   const year = Number(key.slice(0, 4));
@@ -146,8 +164,6 @@ function dayCategory(date) {
 function decorateDay(info) {
   const cell = info.el;
   const { kind, label } = dayCategory(info.date);
-
-  // V0.4.3 : hauteur réduite pour deux blocs visibles.
   cell.classList.add('planner-day-cell');
 
   if (kind !== 'normal') {
@@ -244,15 +260,9 @@ const calendar = new Calendar(document.getElementById('calendar'), {
   eventStartEditable: true,
   eventDurationEditable: true,
   eventResizableFromStart: true,
-
-  // V0.4.3 : viser deux blocs avant le lien « +N ».
-  // Le rendu exact reste contrôlé par la vue multiMonthYear.
   dayMaxEvents: 2,
-
   events: [],
   dayCellDidMount: decorateDay,
-  // Personnalisation officielle de l'en-tête des jours (L, M, M...)
-  // plutôt que de dépendre de classes internes de FullCalendar.
   dayHeaderDidMount(info) {
     info.el.classList.add('planner-weekday-header');
   },
@@ -292,7 +302,6 @@ eventForm.addEventListener('submit', (event) => {
     return;
   }
 
-  // La date de fin choisie est incluse. FullCalendar attend une borne exclusive.
   const exclusiveEnd = moveDay(inclusiveEnd, 1);
 
   if (editingEvent) {
@@ -330,15 +339,14 @@ eventDialog.addEventListener('close', () => {
 
 function showSettings() {
   settingsColors.replaceChildren();
+  document.getElementById('theme-mode').value = settings.theme;
 
   for (const [kind, label] of Object.entries(colorLabels)) {
     const row = document.createElement('div');
     row.className = 'setting-row';
-
     const text = document.createElement('label');
     text.htmlFor = `settings-${kind}`;
     text.textContent = label;
-
     const picker = document.createElement('input');
     picker.type = 'color';
     picker.id = `settings-${kind}`;
@@ -354,11 +362,11 @@ function showSettings() {
 
 document.getElementById('settings-open').addEventListener('click', showSettings);
 document.getElementById('settings-cancel').addEventListener('click', () => settingsDialog.close());
-
 document.getElementById('settings-reset').addEventListener('click', () => {
   for (const [kind, color] of Object.entries(defaultColors)) {
     document.getElementById(`settings-${kind}`).value = color;
   }
+  document.getElementById('theme-mode').value = 'light';
   document.getElementById('today-border-color').value = defaultToday.borderColor;
   document.getElementById('today-border-width').value = String(defaultToday.borderWidth);
 });
@@ -374,14 +382,17 @@ settingsForm.addEventListener('submit', (event) => {
     borderColor: document.getElementById('today-border-color').value,
     borderWidth: Number(document.getElementById('today-border-width').value)
   };
+  const theme = document.getElementById('theme-mode').value;
 
   try {
     localStorage.setItem(storageKey, JSON.stringify({
       ...colors,
+      theme,
       todayBorderColor: today.borderColor,
       todayBorderWidth: today.borderWidth
     }));
-    settings = { colors, today };
+    settings = { colors, today, theme };
+    applyTheme();
     refreshVisualSettings();
     settingsDialog.close();
   } catch {

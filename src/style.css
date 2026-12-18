@@ -1,16 +1,52 @@
-/* Styles de l'application, conservés lisibles pour les modifications futures. */
+/* Thèmes : les couleurs des journées restent indépendantes. */
+:root {
+  --page-bg: #e9eef6;
+  --surface: #f3f5f9;
+  --month-bg: #f3f5f9;
+  --regular-day-bg: #ffffff;
+  --empty-day-bg: #e8edf4;
+  --weekday-bg: #e5ebf3;
+  --text: #17233c;
+  --secondary-text: #5d6d86;
+  --border: #cbd5e1;
+  --dialog-bg: #ffffff;
+  --input-bg: #ffffff;
+  --secondary-bg: #e9eff8;
+  --primary-bg: #264c9a;
+  --primary-text: #ffffff;
+  --focus: #83b9ff;
+  --fc-classic-background: var(--month-bg);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --page-bg: #101827;
+  --surface: #182438;
+  --month-bg: #1c2a40;
+  --regular-day-bg: #25334a;
+  --empty-day-bg: #202c41;
+  --weekday-bg: #33445e;
+  --text: #e9f0fa;
+  --secondary-text: #b1bfd3;
+  --border: #41536d;
+  --dialog-bg: #1d2b40;
+  --input-bg: #293a52;
+  --secondary-bg: #364960;
+  --primary-bg: #527cd5;
+  --primary-text: #ffffff;
+  --focus: #9dc7ff;
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
 
-:root {
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  background: #eef3f9;
-  color: #17233c;
-}
-
 body {
   margin: 0;
+  background: var(--page-bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 .page {
@@ -36,7 +72,7 @@ body {
 
 .eyebrow {
   margin: 0 0 6px;
-  color: #3265bd;
+  color: var(--secondary-text);
   font-size: .72rem;
   font-weight: 800;
   letter-spacing: .18em;
@@ -51,15 +87,15 @@ h1 {
 .subtitle,
 .muted {
   margin: 8px 0;
-  color: #66758c;
+  color: var(--secondary-text);
 }
 
 .badge {
   padding: 8px 12px;
-  border: 1px solid #cedaf0;
+  border: 1px solid var(--border);
   border-radius: 99px;
-  color: #305ab4;
-  background: #e4edff;
+  color: var(--text);
+  background: var(--secondary-bg);
   font-size: .8rem;
   font-weight: 700;
 }
@@ -67,7 +103,7 @@ h1 {
 .legend {
   gap: 18px;
   padding: 8px 0 16px;
-  color: #53647b;
+  color: var(--secondary-text);
   font-size: .87rem;
 }
 
@@ -81,111 +117,141 @@ h1 {
   display: inline-block;
   width: 15px;
   height: 15px;
-  border: 1px solid #cad2df;
+  border: 1px solid var(--border);
   border-radius: 4px;
 }
 
 .card {
   padding: clamp(12px, 2vw, 25px);
-  border: 1px solid #dce5f2;
+  border: 1px solid var(--border);
   border-radius: 18px;
-  background: #f3f5f9;
-  box-shadow: 0 12px 35px #283e6710;
+  background: var(--surface);
+  box-shadow: 0 12px 35px #07122515;
 }
 
 #calendar {
   min-height: 400px;
-  background: #f3f5f9;
+  background: var(--month-bg);
+  color: var(--text);
 }
 
-.fc-toolbar-title {
+/* Colorer aussi le fond à l'INTÉRIEUR du calendrier, entre les mois. */
+#calendar .fc-multimonth,
+#calendar .fc-multimonth-month,
+#calendar .fc-scrollgrid,
+#calendar .fc-view-harness,
+#calendar .fc-view {
+  background: var(--month-bg);
+  color: var(--text);
+}
+
+#calendar .fc-toolbar-title {
+  color: var(--text);
   font-size: clamp(1rem, 2vw, 1.55rem);
 }
 
-.fc-button {
+#calendar .fc-button {
   border-radius: 8px;
 }
 
-.fc-multimonth-title {
+#calendar .fc-multimonth-title {
+  color: var(--text);
   font-weight: 750;
   text-transform: capitalize;
 }
 
-.fc-multimonth-month {
+#calendar .fc-multimonth-month {
   overflow: hidden;
-  border: 1px solid #e4eaf3;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #f8fafc;
 }
 
-/*
- * Cases réduites pour accueillir deux blocs et le lien +N.
- * Le comportement de limitation est piloté par FullCalendar.
- */
-.planner-day-cell {
+/* Selon la structure de la vue multimois, garder les cases non datées
+ * visiblement distinctes sans leur attribuer de couleur de congés. */
+#calendar .planner-day-cell {
   min-height: 80px;
+  background: var(--regular-day-bg);
+  color: var(--text);
 }
 
-.planner-day-cell .fc-daygrid-day-frame {
+#calendar .planner-day-cell .fc-daygrid-day-frame {
   min-height: 80px;
+  background: transparent;
 }
 
-/* Petit contraste sur les cases L, M, M, J, V, S, D. */
-.planner-weekday-header {
-  background: #e5ebf3 !important;
-  color: #334155;
+#calendar .planner-weekday-header {
+  background: var(--weekday-bg) !important;
+  color: var(--text);
   font-weight: 700;
 }
 
-/* Les jours ordinaires restent blancs : seule la zone qui les entoure
- * prend une couleur gris perle. */
-.planner-day-cell:not(.planner-colored-day):not(.planner-today) {
-  background: #ffffff;
-}
-
-.planner-colored-day {
+/* Fond des journées : priorité férié > scolaire > week-end. */
+#calendar .planner-colored-day {
   background: var(--day-custom-bg) !important;
+  color: #152238;
 }
 
-.planner-colored-day .fc-daygrid-day-frame {
+#calendar .planner-colored-day .fc-daygrid-day-frame {
   background: transparent !important;
 }
 
-/* Aucun fond supplémentaire pour aujourd'hui. */
-.planner-today {
-  background: var(--day-custom-bg, white) !important;
+/* Les couleurs de vacances configurées sont souvent claires : garantir
+ * la lisibilité des numéros de jours même avec un thème sombre. */
+#calendar .planner-colored-day:not(.planner-today-number) {
+  text-shadow: none;
+}
+
+#calendar .planner-today {
+  background: var(--day-custom-bg, var(--regular-day-bg)) !important;
   box-shadow: inset 0 0 0 var(--today-border-width, 2px)
     var(--today-border-color, #3b82f6);
 }
 
-.planner-today .fc-daygrid-day-frame {
-  background: transparent !important;
+#calendar .planner-today-number {
+  font-weight: 800 !important;
 }
 
-.planner-today-number {
-  font-weight: 800 !important;
+/* Les numéros de jours ordinaires suivent le thème. */
+#calendar .planner-day-cell:not(.planner-colored-day) {
+  color: var(--text);
+}
+
+#calendar .fc-daygrid-day-number,
+#calendar .fc-daygrid-day-top {
+  color: inherit;
+}
+
+/* Les fonds des dates fériées/scolaires conservent leur propre couleur. */
+#calendar .planner-colored-day .fc-daygrid-day-number {
+  color: #17233c;
+}
+
+/* Quelques éléments de FullCalendar ne récupèrent pas la couleur héritée. */
+#calendar a:not(.fc-event),
+#calendar .fc-more-link {
+  color: var(--text);
 }
 
 footer {
   padding: 22px 4px;
-  color: #6a7890;
+  color: var(--secondary-text);
   font-size: .82rem;
   text-align: center;
 }
 
 dialog {
-  width: min(450px, calc(100% - 24px));
+  width: min(460px, calc(100% - 24px));
   max-height: 90%;
   padding: 24px;
-  border: 1px solid #dce5f2;
+  border: 1px solid var(--border);
   border-radius: 16px;
-  background: white;
-  color: #17233c;
-  box-shadow: 0 20px 60px #15223c40;
+  background: var(--dialog-bg);
+  color: var(--text);
+  box-shadow: 0 20px 60px #07122555;
 }
 
 dialog::backdrop {
-  background: #0f172a88;
+  background: #080f1bb0;
 }
 
 dialog form {
@@ -212,10 +278,10 @@ dialog input:not([type=color]),
 dialog select {
   width: 100%;
   padding: 10px;
-  border: 1px solid #b9c6d8;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: white;
-  color: #17233c;
+  background: var(--input-bg);
+  color: var(--text);
   font: inherit;
 }
 
@@ -223,9 +289,9 @@ dialog input[type=color] {
   width: 60px;
   height: 40px;
   padding: 2px;
-  border: 1px solid #b9c6d8;
+  border: 1px solid var(--border);
   border-radius: 7px;
-  background: white;
+  background: var(--input-bg);
   cursor: pointer;
 }
 
@@ -248,7 +314,7 @@ dialog input[type=color] {
   justify-content: space-between;
   gap: 12px;
   padding: 7px 0;
-  border-bottom: 1px solid #e7edf5;
+  border-bottom: 1px solid var(--border);
 }
 
 .actions {
@@ -266,34 +332,34 @@ button {
 }
 
 .primary {
-  border: 1px solid #264c9a;
-  background: #264c9a;
-  color: white;
+  border: 1px solid var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--primary-text);
 }
 
 .secondary {
-  border: 1px solid #bdcadf;
-  background: #edf2f9;
-  color: #17233c;
+  border: 1px solid var(--border);
+  background: var(--secondary-bg);
+  color: var(--text);
 }
 
 .danger {
   margin-right: auto;
-  border: 1px solid #a92d35;
-  background: #fff0f0;
-  color: #9e2730;
+  border: 1px solid #c65967;
+  background: #512630;
+  color: #ffe4e7;
 }
 
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #83b9ff;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 .error {
   min-height: 1em;
-  color: #b42318;
+  color: #ea6b75;
 }
 
 @media (max-width: 640px) {
