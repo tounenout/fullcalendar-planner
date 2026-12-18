@@ -261,3 +261,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   outline: none !important;
   box-shadow: none !important;
 }
+
+/* Correction ciblée : bordure basse des lignes de semaine, observée dans Edge.
+   Ne modifie pas les traits verticaux validés. */
+:root[data-theme="dark"] #calendar [role="row"][aria-label^="Semaine "] {
+  border-bottom-color: #45494f !important;
+}
