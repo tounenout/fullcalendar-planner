@@ -147,7 +147,7 @@ function decorateDay(info) {
   const cell = info.el;
   const { kind, label } = dayCategory(info.date);
 
-  // Essai V0.4.2 : réserver de la hauteur aux événements superposés.
+  // V0.4.3 : hauteur réduite pour deux blocs visibles.
   cell.classList.add('planner-day-cell');
 
   if (kind !== 'normal') {
@@ -245,12 +245,17 @@ const calendar = new Calendar(document.getElementById('calendar'), {
   eventDurationEditable: true,
   eventResizableFromStart: true,
 
-  // Essai V0.4.2 : trois blocs avant le lien « +N ».
-  // Cette option peut être ignorée par multiMonthYear ; voir README.
-  dayMaxEvents: 3,
+  // V0.4.3 : viser deux blocs avant le lien « +N ».
+  // Le rendu exact reste contrôlé par la vue multiMonthYear.
+  dayMaxEvents: 2,
 
   events: [],
   dayCellDidMount: decorateDay,
+  // Personnalisation officielle de l'en-tête des jours (L, M, M...)
+  // plutôt que de dépendre de classes internes de FullCalendar.
+  dayHeaderDidMount(info) {
+    info.el.classList.add('planner-weekday-header');
+  },
   dayCellTopInnerClass(info) {
     return info.isToday ? 'planner-today-number' : '';
   },

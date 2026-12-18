@@ -1,45 +1,36 @@
-# FullCalendar Planner v0.4.2
+# FullCalendar Planner v0.4.3
 
-## Mission : atteindre trois blocs visibles par jour
+## Ajustements visuels
 
-Cette version **expérimente** deux réglages complémentaires :
+- On conserve **2 blocs affichés par journée** puis le lien `+N` : réglage `dayMaxEvents: 2` (sous réserve de prise en charge exacte par la vue multiMonthYear).
+- Hauteur minimale des cellules réduite de **112 px à 80 px**.
+- Les en-têtes des jours (L, M, M, J, V, S, D) ont un fond gris bleuté contrasté.
+- Le fond autour de la grille est gris perle `#F3F5F9`.
+- Les jours ordinaires restent blancs ; week-ends, fériés et vacances scolaires conservent leurs couleurs.
+- Le thème sombre est volontairement **reporté à la V0.4.4**.
 
-1. `dayMaxEvents: 3` demande à FullCalendar d'afficher jusqu'à trois événements avant le lien `+N`.
-2. Une hauteur minimale de **112 px** est réservée aux cellules via `planner-day-cell` et sa zone interne.
-
-**Attention, résultat non garanti** : la vue multimois `multiMonthYear` a une limitation connue concernant `dayMaxEvents` et `dayMaxEventRows`. La hauteur supplémentaire pourrait être prise en compte sans que la limite de trois événements le soit. Cette version doit être évaluée sur TrueNAS avant de la considérer validée.
-
-## Test demandé
-
-Dans un mois visible :
-
-- Créer quatre blocs d'une journée à la même date, avec quatre couleurs distinctes.
-- Vérifier si trois blocs sont visibles et si le quatrième apparaît sous `+1`.
-- Ajouter un cinquième bloc et contrôler le `+2`.
-- Vérifier qu'on peut toujours déplacer, redimensionner et modifier les blocs.
-- Vérifier que les cellules ne sont pas devenues trop hautes.
-
-Si le résultat est incorrect, revenir au tag `v0.4.1` dans TrueNAS. Les couleurs enregistrées dans le navigateur sont conservées.
-
-## Ce qui reste inchangé
+## Tout le reste est conservé
 
 - Grille annuelle 3 × 4 et défilement existant.
-- Création à la souris ; champs de début/fin inclusifs pour franchir les mois.
-- Glisser-déposer, redimensionnement, édition, suppression.
-- Couleurs configurées, week-ends, fériés et vacances zone B.
+- Sélection à la souris, dates début/fin modifiables entre mois.
+- Déplacement, redimensionnement, édition, suppression de blocs.
+- Paramètres des couleurs, sélection du jour actuel.
+- Les bloc restent temporaires, pas de SQLite pour l'instant.
 - Port TrueNAS **31000:80**.
-- Pas encore de SQLite : les blocs disparaissent au rechargement.
 
-## Installation
+## Déploiement
 
-1. Extraire l'archive et copier les fichiers à la racine du dépôt `tounenout/fullcalendar-planner` sur GitHub.
-2. Conserver le workflow `.github/workflows/docker.yml` existant si le dossier caché ne peut pas être importé depuis le navigateur.
-3. Faire un commit sur `main`, puis publier une release/tag **v0.4.2** sur ce commit.
-4. Confirmer la réussite de GitHub Actions et l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.2`.
-5. Modifier l'application TrueNAS existante pour utiliser ce tag, sans changer le port `31000:80`.
+1. Extraire ce ZIP et importer tous les fichiers à la racine du dépôt `tounenout/fullcalendar-planner` sur GitHub. Conserver `.github/workflows/docker.yml` existant si le dépôt refuse le dossier caché.
+2. Commit sur `main`.
+3. Créer la release/tag **v0.4.3** sur ce commit.
+4. Confirmer le workflow GitHub Actions et l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.3`.
+5. Modifier **l'application TrueNAS existante** pour utiliser ce tag, en conservant le port `31000:80`.
+6. Tester deux blocs et le `+N`, la hauteur et les fonds contrastés ; contrôler que le déplacement reste fonctionnel.
+
+Retour arrière : image `v0.4.2` sur TrueNAS.
 
 ## Sources
 
 - https://fullcalendar.io/docs/dayMaxEvents
-- https://fullcalendar.io/docs/dayMaxEventRows
+- https://fullcalendar.io/docs/day-header-render-hooks
 - https://github.com/fullcalendar/fullcalendar/issues/7270

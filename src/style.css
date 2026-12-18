@@ -89,12 +89,13 @@ h1 {
   padding: clamp(12px, 2vw, 25px);
   border: 1px solid #dce5f2;
   border-radius: 18px;
-  background: white;
+  background: #f3f5f9;
   box-shadow: 0 12px 35px #283e6710;
 }
 
 #calendar {
   min-height: 400px;
+  background: #f3f5f9;
 }
 
 .fc-toolbar-title {
@@ -114,19 +115,32 @@ h1 {
   overflow: hidden;
   border: 1px solid #e4eaf3;
   border-radius: 12px;
+  background: #f8fafc;
 }
 
 /*
- * Essai V0.4.2 : réserver environ 3 lignes de blocs et une place
- * pour le lien « +N ». Si FullCalendar limite malgré tout à une
- * ligne, le comportement de multiMonthYear doit être réexaminé.
+ * Cases réduites pour accueillir deux blocs et le lien +N.
+ * Le comportement de limitation est piloté par FullCalendar.
  */
 .planner-day-cell {
-  min-height: 112px;
+  min-height: 80px;
 }
 
 .planner-day-cell .fc-daygrid-day-frame {
-  min-height: 112px;
+  min-height: 80px;
+}
+
+/* Petit contraste sur les cases L, M, M, J, V, S, D. */
+.planner-weekday-header {
+  background: #e5ebf3 !important;
+  color: #334155;
+  font-weight: 700;
+}
+
+/* Les jours ordinaires restent blancs : seule la zone qui les entoure
+ * prend une couleur gris perle. */
+.planner-day-cell:not(.planner-colored-day):not(.planner-today) {
+  background: #ffffff;
 }
 
 .planner-colored-day {
