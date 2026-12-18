@@ -267,3 +267,14 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 :root[data-theme="dark"] #calendar [role="row"][aria-label^="Semaine "] {
   border-bottom-color: #45494f !important;
 }
+
+/* Cadre extérieur du mois : sélecteur identifié dans Edge.
+   Exclut les cellules pour préserver le quadrillage intérieur. */
+:root[data-theme="dark"] #calendar .fc-classic-C1x.fc-classic-wsy.fc-Xt:not([role="cell"]):not([role="row"]) {
+  border-color: #626872 !important;
+}
+
+/* Séparateur sous L / M / M / J / V / S / D : gris du quadrillage. */
+:root[data-theme="dark"] #calendar .fc-classic-zi1.fc-classic-C1x {
+  border-color: #45494f !important;
+}
