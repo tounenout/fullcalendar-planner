@@ -1,4 +1,4 @@
-// France métropolitaine, régime général.
+// Jours fériés de France métropolitaine, régime général.
 function easterSunday(year) {
   const a = year % 19;
   const b = Math.floor(year / 100);
@@ -12,14 +12,14 @@ function easterSunday(year) {
   const k = c % 4;
   const l = (32 + 2 * e + 2 * i - h - k) % 7;
   const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const n = h + l - 7 * m + 114;
-  return new Date(Date.UTC(year, Math.floor(n / 31) - 1, n % 31 + 1));
+  const value = h + l - 7 * m + 114;
+  return new Date(Date.UTC(year, Math.floor(value / 31) - 1, (value % 31) + 1));
 }
 
 function shifted(date, offset) {
-  const copy = new Date(date);
-  copy.setUTCDate(copy.getUTCDate() + offset);
-  return copy.toISOString().slice(0, 10);
+  const result = new Date(date);
+  result.setUTCDate(result.getUTCDate() + offset);
+  return result.toISOString().slice(0, 10);
 }
 
 export function holidaysForYear(year) {
@@ -33,15 +33,15 @@ export function holidaysForYear(year) {
     ['11-11', 'Armistice de 1918'],
     ['12-25', 'Noël']
   ];
-  const dates = new Map(fixed.map(([day, name]) => [`${year}-${day}`, name]));
+  const result = new Map(fixed.map(([day, title]) => [`${year}-${day}`, title]));
   const easter = easterSunday(year);
 
-  for (const [offset, name] of [
+  for (const [offset, title] of [
     [1, 'Lundi de Pâques'],
     [39, 'Ascension'],
     [50, 'Lundi de Pentecôte']
   ]) {
-    dates.set(shifted(easter, offset), name);
+    result.set(shifted(easter, offset), title);
   }
-  return dates;
+  return result;
 }

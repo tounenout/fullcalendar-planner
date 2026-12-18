@@ -32,6 +32,8 @@ const labels = {
   school: 'Vacances scolaires zone B'
 };
 
+const calendarColors = ['weekend', 'holiday', 'school'];
+const eventColors = ['conges', 'rtt', 'vacances', 'autre'];
 const storageKey = 'fullcalendar-planner-colors-v1';
 const defaultToday = { color: '#3b82f6', width: 2 };
 const themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -44,7 +46,6 @@ const eventCategory = byId('event-category');
 const eventColor = byId('event-color');
 const eventStart = byId('event-start');
 const eventEnd = byId('event-end');
-const settingsColors = byId('settings-colors');
 const holidayCache = new Map();
 
 let selectedRange = null;
@@ -54,7 +55,7 @@ function isHex(value) {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
 }
 
-// Compatibilité avec le stockage des versions 0.3.x et 0.4.x.
+// On garde la même clé et le même schéma que la v0.4.5.
 function loadSettings() {
   let saved = {};
   try {
@@ -87,7 +88,6 @@ function applyTheme() {
     ? (themeQuery.matches ? 'dark' : 'light')
     : settings.theme;
   document.documentElement.dataset.theme = theme;
-  document.documentElement.dataset.colorScheme = theme;
   document.documentElement.style.colorScheme = theme;
 }
 
@@ -118,15 +118,18 @@ function isValidDate(value) {
 
 function readableDate(value) {
   return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC'
   }).format(new Date(`${value}T12:00:00Z`));
 }
 
-function readableRange(start, endExclusive) {
-  const last = moveDay(endExclusive, -1);
-  return last === start
+function readableRange(start, exclusiveEnd) {
+  const lastDay = moveDay(exclusiveEnd, -1);
+  return lastDay === start
     ? readableDate(start)
-    : `Du ${readableDate(start)} au ${readableDate(last)}`;
+    : `Du ${readableDate(start)} au ${readableDate(lastDay)}`;
 }
 
 function dayCategory(date) {
@@ -144,7 +147,6 @@ function dayCategory(date) {
   return { kind: 'normal', title: '' };
 }
 
-// Une seule fonction pour calculer le contraste des cases et le cadre actuel.
 function paintCell(cell) {
   const category = cell.dataset.plannerKind;
   if (category && settings.colors[category]) {
@@ -162,7 +164,6 @@ function paintCell(cell) {
 function decorateDay(info) {
   const { kind, title } = dayCategory(info.date);
   info.el.classList.add('planner-day-cell');
-
   if (kind !== 'normal') {
     info.el.classList.add('planner-colored-day');
     info.el.dataset.plannerKind = kind;
@@ -174,23 +175,24 @@ function decorateDay(info) {
 
 function refreshVisualSettings() {
   document.querySelectorAll('.planner-day-cell').forEach(paintCell);
-  for (const kind of ['weekend', 'holiday', 'school']) {
+  for (const kind of calendarColors) {
     byId(`legend-${kind}`).style.backgroundColor = settings.colors[kind];
   }
 }
 
-function openCreation(start, endExclusive) {
-  if (eventDialog.open || !start || !endExclusive || endExclusive <= start) return;
-  selectedRange = { start, end: endExclusive };
+function openCreation(start, exclusiveEnd) {
+  if (eventDialog.open || !start || !exclusiveEnd || exclusiveEnd <= start) return;
+
+  selectedRange = { start, end: exclusiveEnd };
   editingEvent = null;
   eventForm.reset();
   byId('event-delete').hidden = true;
   byId('event-heading').textContent = 'Nouveau bloc';
   byId('event-save').textContent = 'Créer le bloc';
   byId('event-error').textContent = '';
-  byId('selected-dates').textContent = readableRange(start, endExclusive);
+  byId('selected-dates').textContent = readableRange(start, exclusiveEnd);
   eventStart.value = start;
-  eventEnd.value = moveDay(endExclusive, -1);
+  eventEnd.value = moveDay(exclusiveEnd, -1);
   eventColor.value = settings.colors[eventCategory.value];
   eventDialog.showModal();
   eventTitle.focus();
@@ -198,6 +200,7 @@ function openCreation(start, endExclusive) {
 
 function openEdition(event) {
   if (eventDialog.open) return;
+
   editingEvent = event;
   selectedRange = null;
   eventForm.reset();
@@ -205,14 +208,17 @@ function openEdition(event) {
   byId('event-heading').textContent = 'Modifier le bloc';
   byId('event-save').textContent = 'Enregistrer';
   byId('event-error').textContent = '';
+
   const start = event.startStr;
   const end = event.endStr || moveDay(start, 1);
   byId('selected-dates').textContent = readableRange(start, end);
   eventTitle.value = event.title;
-  eventCategory.value = Object.hasOwn(defaults, event.extendedProps.category)
+  eventCategory.value = eventColors.includes(event.extendedProps.category)
     ? event.extendedProps.category
     : 'autre';
-  eventColor.value = isHex(event.color) ? event.color : settings.colors[eventCategory.value];
+  eventColor.value = isHex(event.color)
+    ? event.color
+    : settings.colors[eventCategory.value];
   eventStart.value = start;
   eventEnd.value = moveDay(end, -1);
   eventDialog.showModal();
@@ -282,6 +288,7 @@ eventForm.addEventListener('submit', (event) => {
     editingEvent.setDates(start, exclusiveEnd, { allDay: true });
     editingEvent.setProp('title', title);
     editingEvent.setProp('color', eventColor.value);
+    editingEvent.setProp('contrastColor', preferredTextColor(eventColor.value));
     editingEvent.setExtendedProp('category', eventCategory.value);
   } else if (selectedRange) {
     calendar.addEvent({
@@ -311,29 +318,39 @@ eventDialog.addEventListener('close', () => {
   calendar.unselect();
 });
 
-function showSettings() {
-  settingsColors.replaceChildren();
-  byId('theme-mode').value = settings.theme;
-  for (const [kind, label] of Object.entries(labels)) {
+// Les trois sections servent seulement à organiser l’affichage.
+// Toutes les valeurs restent enregistrées ensemble, comme en v0.4.5.
+function addColorRows(containerId, keys) {
+  const container = byId(containerId);
+  container.replaceChildren();
+
+  for (const kind of keys) {
     const row = document.createElement('div');
     row.className = 'setting-row';
-    const text = document.createElement('label');
-    text.htmlFor = `settings-${kind}`;
-    text.textContent = label;
+    const label = document.createElement('label');
+    label.htmlFor = `settings-${kind}`;
+    label.textContent = labels[kind];
     const input = document.createElement('input');
     input.type = 'color';
     input.id = `settings-${kind}`;
     input.value = settings.colors[kind];
-    row.append(text, input);
-    settingsColors.append(row);
+    row.append(label, input);
+    container.append(row);
   }
+}
+
+function showSettings() {
+  byId('theme-mode').value = settings.theme;
   byId('today-border-color').value = settings.today.color;
   byId('today-border-width').value = String(settings.today.width);
+  addColorRows('calendar-colors', calendarColors);
+  addColorRows('event-colors', eventColors);
   settingsDialog.showModal();
 }
 
 byId('settings-open').addEventListener('click', showSettings);
 byId('settings-cancel').addEventListener('click', () => settingsDialog.close());
+
 byId('settings-reset').addEventListener('click', () => {
   for (const [kind, color] of Object.entries(defaults)) {
     byId(`settings-${kind}`).value = color;
@@ -355,7 +372,6 @@ byId('settings-form').addEventListener('submit', (event) => {
     width: Number(byId('today-border-width').value)
   };
   const theme = byId('theme-mode').value;
-  const newSettings = { colors, today, theme };
 
   try {
     localStorage.setItem(storageKey, JSON.stringify({
@@ -364,7 +380,7 @@ byId('settings-form').addEventListener('submit', (event) => {
       todayBorderColor: today.color,
       todayBorderWidth: today.width
     }));
-    settings = newSettings;
+    settings = { colors, today, theme };
     applyTheme();
     refreshVisualSettings();
     settingsDialog.close();

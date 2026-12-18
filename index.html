@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FullCalendar Planner</title>
 </head>
 <body>
@@ -14,19 +14,22 @@
         <p class="subtitle">Sélectionne des jours, déplace les blocs ou clique dessus pour les modifier.</p>
       </div>
       <div class="controls">
-        <span class="badge">Version 0.4.5</span>
+        <span class="badge">Version 0.4.6</span>
         <button type="button" id="settings-open" class="secondary">⚙ Paramètres</button>
       </div>
     </header>
-    <div class="legend">
+    <div class="legend" aria-label="Légende des couleurs">
       <span><i class="swatch" id="legend-weekend"></i>Week-end</span>
       <span><i class="swatch" id="legend-holiday"></i>Jour férié</span>
       <span><i class="swatch" id="legend-school"></i>Vacances zone B</span>
     </div>
-    <section class="card"><div id="calendar"></div></section>
-    <footer>Prototype : les blocs disparaissent au rechargement. Les préférences restent dans ce navigateur.</footer>
+    <section class="card" aria-label="Calendrier annuel">
+      <div id="calendar"></div>
+    </section>
+    <footer>Les blocs sont temporaires et disparaissent au rechargement. Les préférences sont conservées dans ce navigateur.</footer>
   </main>
-  <dialog id="event-dialog">
+
+  <dialog id="event-dialog" aria-labelledby="event-heading">
     <form id="event-form">
       <h2 id="event-heading">Nouveau bloc</h2>
       <p id="selected-dates" class="muted"></p>
@@ -40,8 +43,14 @@
         <option value="autre">Autre</option>
       </select>
       <div class="date-fields">
-        <div><label for="event-start">Date de début</label><input type="date" id="event-start" required></div>
-        <div><label for="event-end">Date de fin (incluse)</label><input type="date" id="event-end" required></div>
+        <div>
+          <label for="event-start">Date de début</label>
+          <input type="date" id="event-start" required>
+        </div>
+        <div>
+          <label for="event-end">Date de fin (incluse)</label>
+          <input type="date" id="event-end" required>
+        </div>
       </div>
       <label for="event-color">Couleur du bloc</label>
       <input type="color" id="event-color">
@@ -53,33 +62,50 @@
       </div>
     </form>
   </dialog>
-  <dialog id="settings-dialog">
+
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
     <form id="settings-form">
-      <h2>⚙ Paramètres</h2>
-      <h3>Apparence</h3>
-      <label for="theme-mode">Thème</label>
-      <select id="theme-mode">
-        <option value="light">☀️ Clair</option>
-        <option value="dark">🌙 Sombre</option>
-        <option value="auto">💻 Automatique (système)</option>
-      </select>
-      <h3>Couleurs des blocs et du calendrier</h3>
-      <div id="settings-colors"></div>
-      <h3>Jour actuel (aujourd'hui)</h3>
-      <div class="setting-row">
-        <label for="today-border-color">Couleur du cadre</label>
-        <input type="color" id="today-border-color">
-      </div>
-      <div class="setting-row">
-        <label for="today-border-width">Épaisseur du cadre</label>
-        <select id="today-border-width">
-          <option value="1">Fine (1 px)</option>
-          <option value="2">Normale (2 px)</option>
-          <option value="3">Épaisse (3 px)</option>
-        </select>
-      </div>
-      <p class="muted">Le jour actuel est encadré, sans fond supplémentaire.</p>
-      <div class="actions">
+      <h2 id="settings-heading">⚙ Paramètres</h2>
+      <p class="muted">Trois catégories. Un seul bouton Enregistrer pour tout conserver.</p>
+
+      <section class="settings-section" aria-labelledby="system-heading">
+        <h3 id="system-heading">⚙ Système</h3>
+        <p class="section-note">Apparence et repérage du jour actuel.</p>
+        <div class="setting-row">
+          <label for="theme-mode">Thème</label>
+          <select id="theme-mode">
+            <option value="light">☀️ Clair</option>
+            <option value="dark">🌙 Sombre</option>
+            <option value="auto">💻 Automatique (système)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="today-border-color">Couleur du cadre d'aujourd'hui</label>
+          <input type="color" id="today-border-color">
+        </div>
+        <div class="setting-row">
+          <label for="today-border-width">Épaisseur du cadre</label>
+          <select id="today-border-width">
+            <option value="1">Fine (1 px)</option>
+            <option value="2">Normale (2 px)</option>
+            <option value="3">Épaisse (3 px)</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="calendar-heading">
+        <h3 id="calendar-heading">📅 Calendrier</h3>
+        <p class="section-note">Couleurs des journées particulières.</p>
+        <div id="calendar-colors"></div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="events-heading">
+        <h3 id="events-heading">🧩 Événements</h3>
+        <p class="section-note">Couleurs par défaut des blocs à créer.</p>
+        <div id="event-colors"></div>
+      </section>
+
+      <div class="actions settings-actions">
         <button type="button" id="settings-reset" class="secondary">Réinitialiser</button>
         <button type="button" id="settings-cancel" class="secondary">Annuler</button>
         <button type="submit" class="primary">Enregistrer</button>

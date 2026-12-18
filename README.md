@@ -1,33 +1,35 @@
-# FullCalendar Planner v0.4.5
+# FullCalendar Planner v0.4.6
 
-## Correctifs visuels
+## Réorganisation de Paramètres
 
-- Thème sombre : fond extérieur `#0B1120`, fond entre les mois `#111827`.
-- Titres des mois blancs en thème sombre.
-- Contraste automatique noir / blanc pour les chiffres des week-ends, jours fériés et vacances zone B.
-- Calcul sRGB fondé sur la luminance WCAG dans `src/contrast.js`.
-- Modification des couleurs dans Paramètres : recalcul immédiat du contraste des chiffres.
-- Le texte des nouveaux blocs est aussi contrasté automatiquement ; l'affichage final dépend du thème FullCalendar et reste à valider.
+**Choix UX : une seule fenêtre avec trois sections séparées**, plutôt que trois onglets. Toutes les commandes sont immédiatement visibles par défilement et un seul bouton Enregistrer sauvegarde tout.
 
-## Tout le reste conservé
+- **Système** : thème clair, sombre ou automatique ; couleur et épaisseur du cadre du jour actuel.
+- **Calendrier** : week-ends, jours fériés et vacances scolaires de zone B.
+- **Événements** : couleurs par défaut des types de blocs Congés, RTT, Vacances personnelles et Autre.
 
-- Thèmes Clair / Sombre / Automatique ; choix mémorisé dans le navigateur.
-- Deux blocs avant `+N`, hauteur minimale `80px`.
-- Grille annuelle 3 × 4, sélection à la souris, drag & drop, redimensionnement et édition.
-- Préférences couleurs conservées dans le navigateur ; blocs temporaires jusqu'à SQLite.
-- Port TrueNAS `31000:80`.
+Même clé localStorage que la v0.4.5 : `fullcalendar-planner-colors-v1`. La migration des préférences ne nécessite aucune manipulation.
 
-## Publication
+## Comportements conservés
 
-1. Extraire le ZIP et remplacer les fichiers à la racine du dépôt GitHub.
-2. Commit sur `main`, puis publier release/tag `v0.4.5` ciblant ce commit.
-3. Vérifier le rond vert GitHub Actions et l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.5`.
-4. Dans TrueNAS, éditer **l'application existante** et remplacer le tag par `v0.4.5`, sans changer `31000:80`.
-5. Tester en mode sombre les titres, les nouveaux fonds et les chiffres sur plusieurs couleurs claires et foncées.
+- Grille annuelle 3 × 4, cases d'au moins 80px, tentative de 2 blocs avant +N.
+- Thèmes clair, sombre et automatique, contraste WCAG, titres des mois blancs en thème sombre.
+- Sélection à la souris, modification de dates (fin incluse), déplacement et redimensionnement.
+- Création, édition, changement de couleurs et suppression avec confirmation.
+- Port TrueNAS **31000:80**.
+- Les blocs restent temporaires, pas encore persistés après rechargement. **SQLite sera la prochaine grande étape.**
 
-Retour arrière possible : `v0.4.4`.
+## Installation
 
-## Sources
+1. Extraire ce ZIP et ajouter/remplacer les fichiers à la racine du dépôt GitHub.
+2. Commit sur `main`.
+3. Publier le tag/release **v0.4.6** sur ce commit.
+4. Confirmer Github Actions au vert et l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.6`.
+5. Dans **l'application TrueNAS existante**, changer uniquement le tag d'image vers `v0.4.6`. Port inchangé : `31000:80`.
+6. Ouvrir Paramètres, vérifier les trois groupes puis modifier une couleur et le thème ; enregistrer et recharger pour vérifier la conservation des réglages.
 
-- https://www.w3.org/WAI/WCAG21/Understanding/relative-luminance.html
-- https://fullcalendar.io/docs/custom-themes
+Retour arrière : image `v0.4.5`.
+
+## Limites de validation
+
+Syntaxe source et intégrité ZIP testées localement. La compilation Vite/Docker et le rendu final sont à confirmer via GitHub Actions et le navigateur TrueNAS.
