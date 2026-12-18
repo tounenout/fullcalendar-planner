@@ -15,7 +15,9 @@ const $ = id => document.getElementById(id);
 const baseColors = { conges:'#267d55', rtt:'#2563eb', vacances:'#ba5b16', autre:'#8256c5', weekend:'#e9eff7', holiday:'#ffe4e7', school:'#fff2c7' };
 const labels = { conges:'Congés', rtt:'RTT', vacances:'Vacances personnelles', autre:'Autre', weekend:'Week-ends', holiday:'Jours fériés', school:'Vacances scolaires zone B' };
 const calendarKinds = ['weekend','holiday','school'];
-const eventKinds = ['conges','rtt','vacances','autre'];
+let eventKinds = ['conges','rtt','vacances','autre'];
+let categories = [];
+let categoryBusy = false;
 const defaults = { ...baseColors, theme:'light', todayBorderColor:'#3b82f6', todayBorderWidth:2 };
 const settingsKey = 'fullcalendar-planner-colors-v1';
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -97,8 +99,10 @@ function refreshAppearance() {
   document.querySelectorAll('.planner-day-cell').forEach(paintDay);
   calendarKinds.forEach(kind=>{$(`legend-${kind}`).style.backgroundColor=settings[kind];});
 }
+function categoryById(id) { return categories.find(c => c.id === id); }
+function defaultCategoryColor(id) { return categoryById(id)?.color || settings.autre; }
 function eventPayload(ev) {
-  return {title:ev.title,start:ev.startStr,end:ev.endStr||addDays(ev.startStr,1),category:ev.extendedProps.category||'autre',color:hex(ev.color)?ev.color:settings.autre};
+  return {title:ev.title,start:ev.startStr,end:ev.endStr||addDays(ev.startStr,1),category:ev.extendedProps.category||'autre',color:hex(ev.color)?ev.color:defaultCategoryColor(ev.extendedProps.category)};
 }
 function eventConfiguration(row) {
   return {id:row.id,title:row.title,start:row.start,end:row.end,allDay:true,color:row.color,contrastColor:preferredTextColor(row.color),extendedProps:{category:row.category}};
@@ -120,25 +124,105 @@ async function persistMove(info) {
 }
 function openCreate(start,endExclusive) {
   if(!ready||busy||$('event-dialog').open||endExclusive<=start)return;
-  currentId=null;$('event-form').reset();$('event-delete').hidden=true;
+  currentId=null;fillCategorySelect();$('event-form').reset();$('event-delete').hidden=true;
   $('event-heading').textContent='Nouveau bloc';$('event-save').textContent='Créer le bloc';$('event-error').textContent='';
   $('selected-dates').textContent=description(start,endExclusive);
   $('event-start').value=start;$('event-end').value=addDays(endExclusive,-1);
-  $('event-color').value=settings.conges;
+  $('event-color').value=defaultCategoryColor($('event-category').value);
   $('event-dialog').showModal();
 }
 function openEdit(ev) {
   if(!ready||busy||$('event-dialog').open)return;
-  currentId=ev.id;$('event-form').reset();$('event-delete').hidden=false;
+  currentId=ev.id;fillCategorySelect();$('event-form').reset();$('event-delete').hidden=false;
   $('event-heading').textContent='Modifier le bloc';$('event-save').textContent='Enregistrer';$('event-error').textContent='';
   const end=ev.endStr||addDays(ev.startStr,1);
   $('selected-dates').textContent=description(ev.startStr,end);
   $('event-title').value=ev.title;
-  const category=eventKinds.includes(ev.extendedProps.category)?ev.extendedProps.category:'autre';
-  $('event-category').value=category;$('event-color').value=hex(ev.color)?ev.color:settings[category];
+  const category=categoryById(ev.extendedProps.category)?.id || categories[0]?.id;
+  $('event-category').value=category;$('event-color').value=hex(ev.color)?ev.color:defaultCategoryColor(category);
   $('event-start').value=ev.startStr;$('event-end').value=addDays(end,-1);
   $('event-dialog').showModal();
 }
+
+// Types persistants SQLite : aucune liste codée en dur dans l'interface.
+async function refreshCategories() {
+  categories = await api('/api/categories');
+  eventKinds = categories.map(c => c.id);
+  fillCategorySelect();
+  if ($('settings-dialog').open) renderCategories();
+}
+function fillCategorySelect() {
+  const select = $('event-category');
+  const previous = select.value;
+  select.replaceChildren();
+  for (const category of categories) {
+    const option = document.createElement('option');
+    option.value = category.id;
+    option.textContent = category.name;
+    select.append(option);
+  }
+  if (categories.some(c => c.id === previous)) select.value = previous;
+}
+function categoryError(message) {
+  $('category-error').textContent = message;
+}
+function renderCategories() {
+  const parent = $('event-colors');
+  parent.replaceChildren();
+  for (const category of categories) {
+    const row = document.createElement('div');
+    row.className = 'category-row';
+    const name = document.createElement('input');
+    name.type = 'text'; name.maxLength = 40;
+    name.value = category.name;
+    name.setAttribute('aria-label', 'Nom du type');
+    const color = document.createElement('input');
+    color.type = 'color'; color.value = category.color;
+    color.setAttribute('aria-label', `Couleur de ${category.name}`);
+    const save = document.createElement('button');
+    save.type = 'button'; save.className = 'secondary'; save.textContent = 'Enregistrer';
+    const remove = document.createElement('button');
+    remove.type = 'button'; remove.className = 'secondary'; remove.textContent = 'Supprimer';
+    remove.disabled = category.usage_count > 0 || categories.length <= 1;
+    remove.title = category.usage_count > 0 ? `${category.usage_count} bloc(s) utilisent ce type` : 'Supprimer ce type';
+    save.addEventListener('click', async () => {
+      if (categoryBusy || busy) return;
+      categoryBusy = true; categoryError('');
+      try {
+        await api(`/api/categories/${category.id}`, 'PUT', {name:name.value.trim(),color:color.value});
+        await refreshCategories();
+        status('Type enregistré dans SQLite ✓');
+      } catch(err) { categoryError(err.message); }
+      finally { categoryBusy = false; }
+    });
+    remove.addEventListener('click', async () => {
+      if (categoryBusy || busy || !confirm(`Supprimer le type « ${category.name} » ?`)) return;
+      categoryBusy = true; categoryError('');
+      try {
+        await api(`/api/categories/${category.id}`, 'DELETE');
+        await refreshCategories();
+        status('Type supprimé ✓');
+      } catch(err) { categoryError(err.message); }
+      finally { categoryBusy = false; }
+    });
+    row.append(name,color,save,remove);
+    parent.append(row);
+  }
+}
+$('category-add').addEventListener('click', async () => {
+  if (categoryBusy || busy) return;
+  const name = $('category-new-name').value.trim();
+  const color = $('category-new-color').value;
+  categoryBusy = true; categoryError('');
+  try {
+    await api('/api/categories','POST',{name,color});
+    $('category-new-name').value = '';
+    await refreshCategories();
+    status('Nouveau type enregistré ✓');
+  } catch(err) { categoryError(err.message); }
+  finally { categoryBusy = false; }
+});
+
 calendar=new Calendar($('calendar'),{
   plugins:[multiMonthPlugin,interactionPlugin,classicThemePlugin],
   initialView:'multiMonthYear',locale:frLocale,firstDay:1,
@@ -161,7 +245,7 @@ calendar=new Calendar($('calendar'),{
   eventDrop:persistMove,eventResize:persistMove
 });
 calendar.render();
-$('event-category').addEventListener('change',()=>{$('event-color').value=settings[$('event-category').value];});
+$('event-category').addEventListener('change',()=>{$('event-color').value=defaultCategoryColor($('event-category').value);});
 $('event-form').addEventListener('submit',async event=>{
   event.preventDefault();if(busy||!ready)return;
   const start=$('event-start').value,last=$('event-end').value;
@@ -197,12 +281,12 @@ $('settings-open').addEventListener('click',()=>{
   $('theme-mode').value=settings.theme;
   $('today-border-color').value=settings.todayBorderColor;
   $('today-border-width').value=String(settings.todayBorderWidth);
-  colorInputs('calendar-colors',calendarKinds);colorInputs('event-colors',eventKinds);
+  colorInputs('calendar-colors',calendarKinds);renderCategories();
   $('settings-error').textContent='';$('settings-dialog').showModal();
 });
 $('settings-cancel').addEventListener('click',()=>{if(!busy)$('settings-dialog').close();});
 $('settings-reset').addEventListener('click',()=>{
-  for(const [kind,value] of Object.entries(baseColors))$(`settings-${kind}`).value=value;
+  for(const kind of calendarKinds)$(`settings-${kind}`).value=defaults[kind];
   $('theme-mode').value=defaults.theme;
   $('today-border-color').value=defaults.todayBorderColor;
   $('today-border-width').value=String(defaults.todayBorderWidth);
@@ -210,7 +294,7 @@ $('settings-reset').addEventListener('click',()=>{
 $('settings-form').addEventListener('submit',async event=>{
   event.preventDefault();if(busy||!ready)return;
   const value={theme:$('theme-mode').value,todayBorderColor:$('today-border-color').value,todayBorderWidth:Number($('today-border-width').value)};
-  for(const kind of Object.keys(baseColors))value[kind]=$(`settings-${kind}`).value;
+  for(const kind of calendarKinds)value[kind]=$(`settings-${kind}`).value;
   busy=true;
   try {await api('/api/settings','PUT',value);settings=value;refreshAppearance();$('settings-dialog').close();status('Paramètres enregistrés ✓');}
   catch(err){$('settings-error').textContent=err.message;}
@@ -230,7 +314,7 @@ async function startup() {
       if([1,2,3].includes(local.todayBorderWidth))initial.todayBorderWidth=local.todayBorderWidth;
       await api('/api/settings','PUT',initial);settings=initial;
     } else settings={...defaults,...loaded};
-    refreshAppearance();await refreshEvents();ready=true;
+    refreshAppearance();await refreshCategories();await refreshEvents();ready=true;
     status('SQLite connecté, données persistantes ✓');
   } catch(err){status(`Erreur SQLite : ${err.message}`,true);}
 }

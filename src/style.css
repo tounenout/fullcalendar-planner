@@ -278,3 +278,13 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 :root[data-theme="dark"] #calendar .fc-classic-zi1.fc-classic-C1x {
   border-color: #45494f !important;
 }
+
+/* V0.6.0 : gestion des types dans les paramètres. */
+.category-row { display:grid; grid-template-columns:minmax(100px,1fr) 60px auto auto; gap:8px; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); }
+.category-row input[type="text"], .category-create input[type="text"] { min-width:0; width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; background:var(--input); color:var(--text); font:inherit; }
+.category-row button { padding:8px; font-size:.82rem; }
+.category-row button:disabled { opacity:.45; cursor:not-allowed; }
+.category-create { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:16px; }
+.category-create label { flex-basis:100%; }
+.category-create input[type="text"] { flex:1 1 140px; }
+@media(max-width:480px) { .category-row { grid-template-columns:minmax(0,1fr) 56px; } .category-row button { width:100%; } }
