@@ -245,3 +245,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   .setting-row { flex-wrap: wrap; }
   .setting-row select { max-width: 100%; }
 }
+
+/* V0.5.5 : classe exacte observée dans Edge sur le texte « janvier ».
+   Correctif ciblé, sans toucher aux couleurs des cellules. */
+#calendar .fc-classic-1Po.fc-classic-DIS {
+  color: #17233c !important;
+}
+:root[data-theme="dark"] #calendar .fc-classic-1Po.fc-classic-DIS {
+  color: #ffffff !important;
+}
