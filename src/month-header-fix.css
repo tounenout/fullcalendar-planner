@@ -1,0 +1,18 @@
+/* Correctif V0.5.2 pour FullCalendar v7 multiMonthYear.
+ * Le titre du mois peut ne pas utiliser l'ancienne classe fc-multimonth-title.
+ * Cibler le premier groupe (en-tête) de chaque mois et ses descendants.
+ * Contraste : noir dans le thème clair, blanc dans le thème sombre.
+ */
+#calendar .fc-multimonth-month > :first-child,
+#calendar .fc-multimonth-month > :first-child * ,
+#calendar .fc-multimonth-title,
+#calendar .fc-multimonth-title * {
+  color: #17233c !important;
+}
+
+:root[data-theme="dark"] #calendar .fc-multimonth-month > :first-child,
+:root[data-theme="dark"] #calendar .fc-multimonth-month > :first-child *,
+:root[data-theme="dark"] #calendar .fc-multimonth-title,
+:root[data-theme="dark"] #calendar .fc-multimonth-title * {
+  color: #ffffff !important;
+}
