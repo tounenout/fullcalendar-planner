@@ -230,15 +230,15 @@ eventForm.addEventListener('submit', (event) => {
   calendar.addEvent({
     title,
     start: selectedRange.start,
-    end: selectedRange.end, // Date exclusive dans FullCalendar.
+    end: selectedRange.end,
     allDay: true,
-    backgroundColor: eventColor.value,
-    borderColor: eventColor.value,
+    color: eventColor.value,
     extendedProps: {
       category: eventCategory.value
     }
   });
 
+  
   eventDialog.close();
 });
 
