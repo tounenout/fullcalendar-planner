@@ -14,7 +14,7 @@
         <p class="subtitle">Sélectionne des jours, déplace les blocs ou clique dessus pour les modifier.</p>
       </div>
       <div class="controls">
-        <span class="badge">Version 0.4.1</span>
+        <span class="badge">Version 0.4.2</span>
         <button type="button" id="settings-open" class="secondary">⚙ Paramètres</button>
       </div>
     </header>
@@ -26,7 +26,7 @@
     <section class="card" aria-label="Calendrier annuel">
       <div id="calendar"></div>
     </section>
-    <footer>Prototype : les blocs sont temporaires et disparaissent au rechargement. Seuls les réglages sont enregistrés dans ce navigateur.</footer>
+    <footer>Prototype : les blocs disparaissent au rechargement. Les réglages sont enregistrés dans le navigateur.</footer>
   </main>
 
   <dialog id="event-dialog" aria-labelledby="event-heading">
@@ -66,7 +66,7 @@
   <dialog id="settings-dialog" aria-labelledby="settings-heading">
     <form id="settings-form">
       <h2 id="settings-heading">⚙ Paramètres</h2>
-      <p class="muted">Préférences enregistrées uniquement dans ce navigateur.</p>
+      <p class="muted">Préférences enregistrées dans ce navigateur.</p>
       <h3>Couleurs des blocs et du calendrier</h3>
       <div id="settings-colors"></div>
       <h3>Jour actuel (aujourd'hui)</h3>
@@ -82,7 +82,7 @@
           <option value="3">Épaisse (3 px)</option>
         </select>
       </div>
-      <p class="muted">Aucun fond supplémentaire. Le numéro du jour reste en gras.</p>
+      <p class="muted">Le fond reste inchangé. Le numéro d'aujourd'hui est en gras.</p>
       <div class="actions">
         <button type="button" id="settings-reset" class="secondary">Réinitialiser</button>
         <button type="button" id="settings-cancel" class="secondary">Annuler</button>
@@ -90,7 +90,6 @@
       </div>
     </form>
   </dialog>
-
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

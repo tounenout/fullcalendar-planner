@@ -1,38 +1,45 @@
-# FullCalendar Planner v0.4.1
+# FullCalendar Planner v0.4.2
 
-## Nouvelles fonctions
+## Mission : atteindre trois blocs visibles par jour
 
-- La sélection à la souris de plusieurs jours **reste disponible** dans un même mois.
-- Les dates de **début** et **fin incluse** sont maintenant modifiables dans le formulaire de création et d'édition.
-- La période peut traverser plusieurs mois (exemple : du 28 juillet au 15 août).
-- Le sélecteur de couleur récupère `event.color` (API FullCalendar v7), plutôt qu'une propriété obsolète.
-- Déplacement, redimensionnement, modification du titre/type/couleur et suppression conservés.
-- Décoration des week-ends, jours fériés, vacances scolaires et cadre du jour actuel conservée.
-- Le port TrueNAS reste **31000:80**.
+Cette version **expérimente** deux réglages complémentaires :
 
-## Comportement des dates
+1. `dayMaxEvents: 3` demande à FullCalendar d'afficher jusqu'à trois événements avant le lien `+N`.
+2. Une hauteur minimale de **112 px** est réservée aux cellules via `planner-day-cell` et sa zone interne.
 
-FullCalendar utilise une fin **exclusive** en interne. Le formulaire présente une date de fin **incluse**, plus intuitive pour planifier des congés. L'application convertit automatiquement entre les deux.
+**Attention, résultat non garanti** : la vue multimois `multiMonthYear` a une limitation connue concernant `dayMaxEvents` et `dayMaxEventRows`. La hauteur supplémentaire pourrait être prise en compte sans que la limite de trois événements le soit. Cette version doit être évaluée sur TrueNAS avant de la considérer validée.
 
-## Limitations
+## Test demandé
 
-- La sélection à la souris entre deux mois distincts reste une limitation de la vue `multiMonthYear`. Utiliser les champs de dates pour créer ces périodes.
-- Les blocs restent **temporaires** et disparaissent au rechargement. Seuls les paramètres de couleur sont conservés, localement dans le navigateur.
-- Les tests d'intégration de FullCalendar dans le vrai navigateur et la compilation Docker restent à valider par GitHub Actions et TrueNAS.
+Dans un mois visible :
 
-## Procédure de publication
+- Créer quatre blocs d'une journée à la même date, avec quatre couleurs distinctes.
+- Vérifier si trois blocs sont visibles et si le quatrième apparaît sous `+1`.
+- Ajouter un cinquième bloc et contrôler le `+2`.
+- Vérifier qu'on peut toujours déplacer, redimensionner et modifier les blocs.
+- Vérifier que les cellules ne sont pas devenues trop hautes.
 
-1. Extraire ce ZIP et importer les fichiers à la racine du dépôt GitHub ; conserver `.github/workflows/docker.yml` déjà présent si le navigateur refuse les fichiers cachés.
-2. Commit sur `main`.
-3. Créer une release/tag **v0.4.1** pointant sur ce commit.
-4. Confirmer le rond vert GitHub Actions et la présence de l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.1`.
-5. Dans TrueNAS, éditer l'application **existante** et remplacer uniquement son tag d'image par `v0.4.1`. Conserver le port `31000:80`.
-6. Vérifier que la saisie d'une date finale d'un autre mois fonctionne, et que le sélecteur de couleur retrouve la couleur du bloc.
+Si le résultat est incorrect, revenir au tag `v0.4.1` dans TrueNAS. Les couleurs enregistrées dans le navigateur sont conservées.
 
-Retour arrière possible : `v0.4.0`.
+## Ce qui reste inchangé
 
-## Documentation
+- Grille annuelle 3 × 4 et défilement existant.
+- Création à la souris ; champs de début/fin inclusifs pour franchir les mois.
+- Glisser-déposer, redimensionnement, édition, suppression.
+- Couleurs configurées, week-ends, fériés et vacances zone B.
+- Port TrueNAS **31000:80**.
+- Pas encore de SQLite : les blocs disparaissent au rechargement.
 
-- https://fullcalendar.io/docs/Event-setDates
-- https://fullcalendar.io/docs/event-object
-- https://github.com/fullcalendar/fullcalendar/issues/7183
+## Installation
+
+1. Extraire l'archive et copier les fichiers à la racine du dépôt `tounenout/fullcalendar-planner` sur GitHub.
+2. Conserver le workflow `.github/workflows/docker.yml` existant si le dossier caché ne peut pas être importé depuis le navigateur.
+3. Faire un commit sur `main`, puis publier une release/tag **v0.4.2** sur ce commit.
+4. Confirmer la réussite de GitHub Actions et l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.2`.
+5. Modifier l'application TrueNAS existante pour utiliser ce tag, sans changer le port `31000:80`.
+
+## Sources
+
+- https://fullcalendar.io/docs/dayMaxEvents
+- https://fullcalendar.io/docs/dayMaxEventRows
+- https://github.com/fullcalendar/fullcalendar/issues/7270

@@ -1,12 +1,12 @@
-/* Code source lisible : une propriété CSS par ligne. */
+/* Styles de l'application, conservés lisibles pour les modifications futures. */
 * {
   box-sizing: border-box;
 }
 
 :root {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  color: #17233c;
   background: #eef3f9;
+  color: #17233c;
 }
 
 body {
@@ -24,8 +24,8 @@ body {
 .legend,
 .actions {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -35,11 +35,11 @@ body {
 }
 
 .eyebrow {
-  letter-spacing: .18em;
+  margin: 0 0 6px;
+  color: #3265bd;
   font-size: .72rem;
   font-weight: 800;
-  color: #3265bd;
-  margin: 0 0 6px;
+  letter-spacing: .18em;
 }
 
 h1 {
@@ -50,16 +50,16 @@ h1 {
 
 .subtitle,
 .muted {
-  color: #66758c;
   margin: 8px 0;
+  color: #66758c;
 }
 
 .badge {
-  border: 1px solid #cedaf0;
-  background: #e4edff;
-  border-radius: 99px;
   padding: 8px 12px;
+  border: 1px solid #cedaf0;
+  border-radius: 99px;
   color: #305ab4;
+  background: #e4edff;
   font-size: .8rem;
   font-weight: 700;
 }
@@ -78,18 +78,18 @@ h1 {
 }
 
 .swatch {
+  display: inline-block;
   width: 15px;
   height: 15px;
   border: 1px solid #cad2df;
   border-radius: 4px;
-  display: inline-block;
 }
 
 .card {
-  background: white;
+  padding: clamp(12px, 2vw, 25px);
   border: 1px solid #dce5f2;
   border-radius: 18px;
-  padding: clamp(12px, 2vw, 25px);
+  background: white;
   box-shadow: 0 12px 35px #283e6710;
 }
 
@@ -97,7 +97,6 @@ h1 {
   min-height: 400px;
 }
 
-/* On conserve la grille 3 x 4 et toutes les dimensions déjà approuvées. */
 .fc-toolbar-title {
   font-size: clamp(1rem, 2vw, 1.55rem);
 }
@@ -112,9 +111,22 @@ h1 {
 }
 
 .fc-multimonth-month {
+  overflow: hidden;
   border: 1px solid #e4eaf3;
   border-radius: 12px;
-  overflow: hidden;
+}
+
+/*
+ * Essai V0.4.2 : réserver environ 3 lignes de blocs et une place
+ * pour le lien « +N ». Si FullCalendar limite malgré tout à une
+ * ligne, le comportement de multiMonthYear doit être réexaminé.
+ */
+.planner-day-cell {
+  min-height: 112px;
+}
+
+.planner-day-cell .fc-daygrid-day-frame {
+  min-height: 112px;
 }
 
 .planner-colored-day {
@@ -125,7 +137,7 @@ h1 {
   background: transparent !important;
 }
 
-/* Aujourd'hui : jamais de fond supplémentaire. */
+/* Aucun fond supplémentaire pour aujourd'hui. */
 .planner-today {
   background: var(--day-custom-bg, white) !important;
   box-shadow: inset 0 0 0 var(--today-border-width, 2px)
@@ -141,20 +153,20 @@ h1 {
 }
 
 footer {
-  text-align: center;
-  font-size: .82rem;
-  color: #6a7890;
   padding: 22px 4px;
+  color: #6a7890;
+  font-size: .82rem;
+  text-align: center;
 }
 
 dialog {
   width: min(450px, calc(100% - 24px));
   max-height: 90%;
-  color: #17233c;
-  background: white;
+  padding: 24px;
   border: 1px solid #dce5f2;
   border-radius: 16px;
-  padding: 24px;
+  background: white;
+  color: #17233c;
   box-shadow: 0 20px 60px #15223c40;
 }
 
@@ -169,13 +181,13 @@ dialog form {
 }
 
 dialog h2 {
-  font-size: 1.4rem;
   margin: 0 0 5px;
+  font-size: 1.4rem;
 }
 
 dialog h3 {
-  font-size: 1rem;
   margin: 10px 0 0;
+  font-size: 1rem;
 }
 
 dialog label {
@@ -188,9 +200,9 @@ dialog select {
   padding: 10px;
   border: 1px solid #b9c6d8;
   border-radius: 8px;
-  font: inherit;
   background: white;
   color: #17233c;
+  font: inherit;
 }
 
 dialog input[type=color] {
@@ -201,6 +213,19 @@ dialog input[type=color] {
   border-radius: 7px;
   background: white;
   cursor: pointer;
+}
+
+.date-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.date-fields > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
 .setting-row {
@@ -227,22 +252,22 @@ button {
 }
 
 .primary {
-  background: #264c9a;
   border: 1px solid #264c9a;
+  background: #264c9a;
   color: white;
 }
 
 .secondary {
-  background: #edf2f9;
   border: 1px solid #bdcadf;
+  background: #edf2f9;
   color: #17233c;
 }
 
 .danger {
-  background: #fff0f0;
-  border: 1px solid #a92d35;
-  color: #9e2730;
   margin-right: auto;
+  border: 1px solid #a92d35;
+  background: #fff0f0;
+  color: #9e2730;
 }
 
 button:focus-visible,
@@ -267,20 +292,6 @@ select:focus-visible {
     display: flex;
     justify-content: center;
   }
-}
-
-/* Dates modifiables, sans toucher à la grille du calendrier. */
-.date-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.date-fields > div {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
 }
 
 @media (max-width: 390px) {
