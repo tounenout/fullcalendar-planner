@@ -1,35 +1,55 @@
-# FullCalendar Planner v0.4.6
+# FullCalendar Planner v0.5.0 : SQLite
 
-## Réorganisation de Paramètres
+## Ce qui change
 
-**Choix UX : une seule fenêtre avec trois sections séparées**, plutôt que trois onglets. Toutes les commandes sont immédiatement visibles par défilement et un seul bouton Enregistrer sauvegarde tout.
+Le serveur Python sert les fichiers Vite **et** l'API sur le même port. Le module Python `sqlite3` gère la base `planner.db` : aucune installation SQLite dans le conteneur n'est nécessaire. Les événements et les paramètres sont conservés, y compris après un redémarrage du conteneur, **si `/data` reste monté sur un stockage persistant**.
 
-- **Système** : thème clair, sombre ou automatique ; couleur et épaisseur du cadre du jour actuel.
-- **Calendrier** : week-ends, jours fériés et vacances scolaires de zone B.
-- **Événements** : couleurs par défaut des types de blocs Congés, RTT, Vacances personnelles et Autre.
+- `GET /api/health` : état de l'API
+- `GET/POST /api/events` : lire / créer les blocs
+- `PUT/DELETE /api/events/{uuid}` : modifier / supprimer
+- `GET/PUT /api/settings` : lire / sauvegarder les préférences
+- Fin des événements **exclusive** en base, exactement comme dans FullCalendar.
+- Une erreur de sauvegarde dans SQLite est affichée dans l'interface. Le glisser-déposer est annulé automatiquement si l'API échoue.
 
-Même clé localStorage que la v0.4.5 : `fullcalendar-planner-colors-v1`. La migration des préférences ne nécessite aucune manipulation.
+## TrueNAS : opération indispensable, ajouter un volume
 
-## Comportements conservés
+**ATTENTION : avant de mettre à jour l'application existante, adapter son YAML.** Il ne suffit plus de changer l'image : il faut aussi le volume `planner-data:/data`. Le stockage dans le conteneur seul serait effacé lors d'une mise à jour.
 
-- Grille annuelle 3 × 4, cases d'au moins 80px, tentative de 2 blocs avant +N.
-- Thèmes clair, sombre et automatique, contraste WCAG, titres des mois blancs en thème sombre.
-- Sélection à la souris, modification de dates (fin incluse), déplacement et redimensionnement.
-- Création, édition, changement de couleurs et suppression avec confirmation.
-- Port TrueNAS **31000:80**.
-- Les blocs restent temporaires, pas encore persistés après rechargement. **SQLite sera la prochaine grande étape.**
+Exemple complet fourni dans `compose.truenas.yaml` utilisant un volume Docker nommé (persistant lors du remplacement des conteneurs, tant que le volume n'est pas supprimé).
 
-## Installation
+Pour faciliter snapshots et sauvegardes TrueNAS, remplacer le montage par un *chemin d'un dataset existant dédié*, par exemple si ton pool s'appelle `tank` : `/mnt/tank/apps/fullcalendar-planner:/data`. **Ne pas recopier ce chemin sans remplacer le nom du pool**. Créer le dataset avant de déployer et s'assurer que le conteneur peut écrire dedans.
 
-1. Extraire ce ZIP et ajouter/remplacer les fichiers à la racine du dépôt GitHub.
-2. Commit sur `main`.
-3. Publier le tag/release **v0.4.6** sur ce commit.
-4. Confirmer Github Actions au vert et l'image `ghcr.io/tounenout/fullcalendar-planner:v0.4.6`.
-5. Dans **l'application TrueNAS existante**, changer uniquement le tag d'image vers `v0.4.6`. Port inchangé : `31000:80`.
-6. Ouvrir Paramètres, vérifier les trois groupes puis modifier une couleur et le thème ; enregistrer et recharger pour vérifier la conservation des réglages.
+**Conserver le port `31000:80`**, le reverse proxy et l'authentification existants. L'API n'a pas encore de compte utilisateur natif : **ne pas l'exposer publiquement sans le contrôle d'accès Authentik**.
 
-Retour arrière : image `v0.4.5`.
+## Déploiement GitHub
 
-## Limites de validation
+1. Extraire le ZIP et importer tous les fichiers dans le dépôt du projet. Conserver `.github/workflows/docker.yml` si l'import de fichiers cachés ne marche pas.
+2. Commit `main`, puis tag/release `v0.5.0` pointant dessus.
+3. Vérifier que GHCR a construit `ghcr.io/tounenout/fullcalendar-planner:v0.5.0` et que l'action est verte.
+4. Dans TrueNAS, éditer le YAML existant : mettre la nouvelle image **et ajouter le volume**. Ne pas supprimer l'application ou les volumes de la version précédente sans sauvegarde.
+5. Valider `http://IP_DU_NAS:31000/api/health` (réponse `ok:true`).
 
-Syntaxe source et intégrité ZIP testées localement. La compilation Vite/Docker et le rendu final sont à confirmer via GitHub Actions et le navigateur TrueNAS.
+## Tests de persistance
+
+1. Créer un bloc test sur deux mois.
+2. Faire F5 ; le bloc doit rester.
+3. Déplacer/redimensionner le bloc ; faire F5 et vérifier la nouvelle position.
+4. Modifier la couleur du thème dans Paramètres ; ouvrir depuis un deuxième navigateur, la préférence doit y apparaître.
+5. Redémarrer l'application depuis TrueNAS, vérifier que tout est conservé.
+6. Supprimer le bloc et recharger.
+
+## Anciennes versions
+
+Les anciennes versions n'enregistraient **pas les blocs** : il n'existe donc pas de données historiques à importer. Les couleurs du `localStorage` de **ton navigateur courant** sont importées automatiquement au premier démarrage SQLite (si la base de paramètres est vide). Les paramètres sont ensuite centralisés sur le NAS.
+
+## Sauvegarde
+
+- Pour sauvegarder toutes les données : sauvegarder le fichier `/data/planner.db` (de préférence application arrêtée ou via une sauvegarde SQLite cohérente).
+- Conserver le volume / dataset lors des mises à jour. Ne pas le supprimer avec `docker compose down -v`.
+- Retour arrière possible en image `v0.4.6`, mais cette ancienne version ne lit **pas** la base SQLite.
+
+## Limites
+
+- Pas encore de comptes multiples ou historique des modifications.
+- Pas de synchronisation instantanée entre onglets ouverts : recharger pour voir les changements d'un autre appareil.
+- La compilation Vite/Docker sera à confirmer via GitHub Actions ; les tests backend automatiques et la syntaxe source sont inclus.

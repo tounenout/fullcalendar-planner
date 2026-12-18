@@ -7,164 +7,104 @@ import 'fullcalendar/skeleton.css';
 import 'fullcalendar/themes/classic/theme.css';
 import 'fullcalendar/themes/classic/palette.css';
 import './style.css';
-
 import { preferredTextColor } from './contrast.js';
 import { holidaysForYear } from './holidays.js';
 import { schoolBreaks, noSchoolExtra } from './school-zone-b.js';
 
 const defaults = {
-  conges: '#267d55',
-  rtt: '#2563eb',
-  vacances: '#ba5b16',
-  autre: '#8256c5',
-  weekend: '#e9eff7',
-  holiday: '#ffe4e7',
-  school: '#fff2c7'
+  conges: '#267d55', rtt: '#2563eb', vacances: '#ba5b16', autre: '#8256c5',
+  weekend: '#e9eff7', holiday: '#ffe4e7', school: '#fff2c7',
+  theme: 'light', todayBorderColor: '#3b82f6', todayBorderWidth: 2
 };
-
 const labels = {
-  conges: 'Congés',
-  rtt: 'RTT',
-  vacances: 'Vacances personnelles',
-  autre: 'Autre',
-  weekend: 'Week-ends',
-  holiday: 'Jours fériés',
-  school: 'Vacances scolaires zone B'
+  conges: 'Congés', rtt: 'RTT', vacances: 'Vacances personnelles', autre: 'Autre',
+  weekend: 'Week-ends', holiday: 'Jours fériés', school: 'Vacances scolaires zone B'
 };
-
 const calendarColors = ['weekend', 'holiday', 'school'];
 const eventColors = ['conges', 'rtt', 'vacances', 'autre'];
+const colorKeys = [...calendarColors, ...eventColors];
 const storageKey = 'fullcalendar-planner-colors-v1';
-const defaultToday = { color: '#3b82f6', width: 2 };
-const themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 const byId = (id) => document.getElementById(id);
-const eventDialog = byId('event-dialog');
-const settingsDialog = byId('settings-dialog');
-const eventForm = byId('event-form');
-const eventTitle = byId('event-title');
-const eventCategory = byId('event-category');
-const eventColor = byId('event-color');
-const eventStart = byId('event-start');
-const eventEnd = byId('event-end');
+const themeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+let settings = { ...defaults };
+let currentId = null;
+let selectedRange = null;
+let busy = false;
 const holidayCache = new Map();
 
-let selectedRange = null;
-let editingEvent = null;
-
-function isHex(value) {
-  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+function notice(message, failed = false) {
+  const el = byId('status');
+  el.textContent = message;
+  el.classList.toggle('status-error', failed);
 }
-
-// On garde la même clé et le même schéma que la v0.4.5.
-function loadSettings() {
-  let saved = {};
-  try {
-    saved = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
-  } catch {
-    saved = {};
-  }
-
-  const colors = {};
-  for (const [key, fallback] of Object.entries(defaults)) {
-    colors[key] = isHex(saved[key]) ? saved[key] : fallback;
-  }
-
-  return {
-    colors,
-    theme: ['light', 'dark', 'auto'].includes(saved.theme) ? saved.theme : 'light',
-    today: {
-      color: isHex(saved.todayBorderColor) ? saved.todayBorderColor : defaultToday.color,
-      width: [1, 2, 3].includes(Number(saved.todayBorderWidth))
-        ? Number(saved.todayBorderWidth)
-        : defaultToday.width
-    }
-  };
+function isHex(value) { return typeof value === 'string' && /^#[\da-f]{6}$/i.test(value); }
+function dateKey(date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0')].join('-');
 }
-
-let settings = loadSettings();
-
+function moveDay(str, days) {
+  const d = new Date(`${str}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function validDate(str) {
+  if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const d = new Date(`${str}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === str;
+}
+function readable(str) {
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long',
+    year: 'numeric', timeZone: 'UTC' }).format(new Date(`${str}T12:00:00Z`));
+}
+function readableRange(start, exclusiveEnd) {
+  return start === moveDay(exclusiveEnd, -1) ? readable(start)
+    : `Du ${readable(start)} au ${readable(moveDay(exclusiveEnd, -1))}`;
+}
+async function api(path, method = 'GET', payload) {
+  const options = { method, headers: {} };
+  if (payload !== undefined) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(payload);
+  }
+  const response = await fetch(path, options);
+  let body;
+  try { body = await response.json(); } catch { throw Error('Réponse API invalide'); }
+  if (!response.ok) throw Error(body.error || `Erreur HTTP ${response.status}`);
+  return body;
+}
 function applyTheme() {
   const theme = settings.theme === 'auto'
-    ? (themeQuery.matches ? 'dark' : 'light')
-    : settings.theme;
+    ? (themeQuery.matches ? 'dark' : 'light') : settings.theme;
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
 }
-
-themeQuery.addEventListener('change', () => {
-  if (settings.theme === 'auto') applyTheme();
-});
-applyTheme();
-
-function dateKey(date) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0')
-  ].join('-');
-}
-
-function moveDay(dateString, offset) {
-  const date = new Date(`${dateString}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + offset);
-  return date.toISOString().slice(0, 10);
-}
-
-function isValidDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T12:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-function readableDate(value) {
-  return new Intl.DateTimeFormat('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC'
-  }).format(new Date(`${value}T12:00:00Z`));
-}
-
-function readableRange(start, exclusiveEnd) {
-  const lastDay = moveDay(exclusiveEnd, -1);
-  return lastDay === start
-    ? readableDate(start)
-    : `Du ${readableDate(start)} au ${readableDate(lastDay)}`;
-}
-
+themeQuery.addEventListener('change', () => { if (settings.theme === 'auto') applyTheme(); });
 function dayCategory(date) {
-  const key = dateKey(date);
-  const year = date.getFullYear();
+  const key = dateKey(date), year = date.getFullYear();
   if (!holidayCache.has(year)) holidayCache.set(year, holidaysForYear(year));
-
   const holiday = holidayCache.get(year).get(key);
-  if (holiday) return { kind: 'holiday', title: holiday };
-
-  const vacation = schoolBreaks.find(([start, end]) => key >= start && key < end);
-  if (vacation) return { kind: 'school', title: `Vacances : ${vacation[2]}` };
-  if (noSchoolExtra.has(key)) return { kind: 'school', title: noSchoolExtra.get(key) };
-  if ([0, 6].includes(date.getDay())) return { kind: 'weekend', title: 'Week-end' };
-  return { kind: 'normal', title: '' };
+  if (holiday) return ['holiday', holiday];
+  const school = schoolBreaks.find(([start, end]) => key >= start && key < end);
+  if (school) return ['school', `Vacances : ${school[2]}`];
+  if (noSchoolExtra.has(key)) return ['school', noSchoolExtra.get(key)];
+  if ([0, 6].includes(date.getDay())) return ['weekend', 'Week-end'];
+  return [null, ''];
 }
-
 function paintCell(cell) {
-  const category = cell.dataset.plannerKind;
-  if (category && settings.colors[category]) {
-    const background = settings.colors[category];
-    cell.style.setProperty('--day-custom-bg', background);
-    cell.style.setProperty('--day-text-color', preferredTextColor(background));
+  const kind = cell.dataset.plannerKind;
+  if (kind) {
+    cell.style.setProperty('--day-custom-bg', settings[kind]);
+    cell.style.setProperty('--day-text-color', preferredTextColor(settings[kind]));
   }
-
   if (cell.classList.contains('planner-today')) {
-    cell.style.setProperty('--today-border-color', settings.today.color);
-    cell.style.setProperty('--today-border-width', `${settings.today.width}px`);
+    cell.style.setProperty('--today-border-color', settings.todayBorderColor);
+    cell.style.setProperty('--today-border-width', `${settings.todayBorderWidth}px`);
   }
 }
-
 function decorateDay(info) {
-  const { kind, title } = dayCategory(info.date);
+  const [kind, title] = dayCategory(info.date);
   info.el.classList.add('planner-day-cell');
-  if (kind !== 'normal') {
+  if (kind) {
     info.el.classList.add('planner-colored-day');
     info.el.dataset.plannerKind = kind;
     info.el.title = title;
@@ -172,222 +112,199 @@ function decorateDay(info) {
   if (info.isToday) info.el.classList.add('planner-today');
   paintCell(info.el);
 }
-
-function refreshVisualSettings() {
+function repaint() {
+  applyTheme();
   document.querySelectorAll('.planner-day-cell').forEach(paintCell);
-  for (const kind of calendarColors) {
-    byId(`legend-${kind}`).style.backgroundColor = settings.colors[kind];
-  }
+  calendarColors.forEach(k => { byId(`legend-${k}`).style.backgroundColor = settings[k]; });
 }
-
-function openCreation(start, exclusiveEnd) {
-  if (eventDialog.open || !start || !exclusiveEnd || exclusiveEnd <= start) return;
-
-  selectedRange = { start, end: exclusiveEnd };
-  editingEvent = null;
-  eventForm.reset();
+function eventPayload(ev) {
+  return { title: ev.title, start: ev.startStr,
+    end: ev.endStr || moveDay(ev.startStr, 1),
+    category: ev.extendedProps.category || 'autre',
+    color: isHex(ev.color) ? ev.color : settings.autre };
+}
+function eventInput(row) {
+  return { id: row.id, title: row.title, start: row.start, end: row.end,
+    allDay: true, color: row.color, contrastColor: preferredTextColor(row.color),
+    extendedProps: { category: row.category } };
+}
+let calendar;
+async function refreshEvents() {
+  const rows = await api('/api/events');
+  calendar.removeAllEvents();
+  rows.forEach(row => calendar.addEvent(eventInput(row)));
+}
+async function updateMoved(info) {
+  if (busy) { info.revert(); return; }
+  busy = true;
+  try {
+    await api(`/api/events/${encodeURIComponent(info.event.id)}`, 'PUT', eventPayload(info.event));
+    notice('Déplacement enregistré dans SQLite ✓');
+  } catch (err) {
+    info.revert(); notice(`Déplacement annulé : ${err.message}`, true);
+  } finally { busy = false; }
+}
+function openCreation(start, end) {
+  if (busy || byId('event-dialog').open || end <= start) return;
+  currentId = null;
+  selectedRange = { start, end };
+  byId('event-form').reset();
   byId('event-delete').hidden = true;
   byId('event-heading').textContent = 'Nouveau bloc';
   byId('event-save').textContent = 'Créer le bloc';
   byId('event-error').textContent = '';
-  byId('selected-dates').textContent = readableRange(start, exclusiveEnd);
-  eventStart.value = start;
-  eventEnd.value = moveDay(exclusiveEnd, -1);
-  eventColor.value = settings.colors[eventCategory.value];
-  eventDialog.showModal();
-  eventTitle.focus();
+  byId('selected-dates').textContent = readableRange(start, end);
+  byId('event-start').value = start;
+  byId('event-end').value = moveDay(end, -1);
+  byId('event-color').value = settings.conges;
+  byId('event-dialog').showModal();
 }
-
-function openEdition(event) {
-  if (eventDialog.open) return;
-
-  editingEvent = event;
+function openEdition(ev) {
+  if (busy || byId('event-dialog').open) return;
+  currentId = ev.id;
   selectedRange = null;
-  eventForm.reset();
+  byId('event-form').reset();
   byId('event-delete').hidden = false;
   byId('event-heading').textContent = 'Modifier le bloc';
   byId('event-save').textContent = 'Enregistrer';
   byId('event-error').textContent = '';
-
-  const start = event.startStr;
-  const end = event.endStr || moveDay(start, 1);
-  byId('selected-dates').textContent = readableRange(start, end);
-  eventTitle.value = event.title;
-  eventCategory.value = eventColors.includes(event.extendedProps.category)
-    ? event.extendedProps.category
-    : 'autre';
-  eventColor.value = isHex(event.color)
-    ? event.color
-    : settings.colors[eventCategory.value];
-  eventStart.value = start;
-  eventEnd.value = moveDay(end, -1);
-  eventDialog.showModal();
-  eventTitle.focus();
+  const end = ev.endStr || moveDay(ev.startStr, 1);
+  byId('selected-dates').textContent = readableRange(ev.startStr, end);
+  byId('event-title').value = ev.title;
+  const category = eventColors.includes(ev.extendedProps.category) ? ev.extendedProps.category : 'autre';
+  byId('event-category').value = category;
+  byId('event-color').value = isHex(ev.color) ? ev.color : settings[category];
+  byId('event-start').value = ev.startStr;
+  byId('event-end').value = moveDay(end, -1);
+  byId('event-dialog').showModal();
 }
-
-const calendar = new Calendar(byId('calendar'), {
-  plugins: [multiMonthPlugin, interactionPlugin, classicThemePlugin],
-  initialView: 'multiMonthYear',
-  locale: frLocale,
-  firstDay: 1,
-  multiMonthMaxColumns: 3,
-  singleMonthMinWidth: 280,
-  fixedWeekCount: false,
-  showNonCurrentDates: false,
-  headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
-  buttonText: { today: "Aujourd'hui" },
-  selectable: true,
-  selectMirror: true,
-  editable: true,
-  eventStartEditable: true,
-  eventDurationEditable: true,
-  eventResizableFromStart: true,
-  dayMaxEvents: 2,
-  events: [],
-  dayCellDidMount: decorateDay,
-  dayHeaderDidMount(info) {
-    info.el.classList.add('planner-weekday-header');
-  },
-  dayCellTopInnerClass(info) {
-    return info.isToday ? 'planner-today-number' : '';
-  },
-  dateClick(info) {
-    openCreation(info.dateStr, moveDay(info.dateStr, 1));
-  },
-  select(info) {
-    openCreation(info.startStr, info.endStr);
-  },
-  eventClick(info) {
-    info.jsEvent.preventDefault();
-    openEdition(info.event);
-  }
+function makeCalendar() {
+  calendar = new Calendar(byId('calendar'), {
+    plugins: [multiMonthPlugin, interactionPlugin, classicThemePlugin],
+    initialView: 'multiMonthYear', locale: frLocale, firstDay: 1,
+    multiMonthMaxColumns: 3, singleMonthMinWidth: 280,
+    fixedWeekCount: false, showNonCurrentDates: false,
+    headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+    buttonText: { today: "Aujourd'hui" },
+    selectable: true, selectMirror: true, editable: true,
+    eventStartEditable: true, eventDurationEditable: true, eventResizableFromStart: true,
+    dayMaxEvents: 2, events: [], dayCellDidMount: decorateDay,
+    dayHeaderDidMount(info) { info.el.classList.add('planner-weekday-header'); },
+    dayCellTopInnerClass(info) { return info.isToday ? 'planner-today-number' : ''; },
+    dateClick(info) { openCreation(info.dateStr, moveDay(info.dateStr, 1)); },
+    select(info) { openCreation(info.startStr, info.endStr); },
+    eventClick(info) { info.jsEvent.preventDefault(); openEdition(info.event); },
+    eventDrop: updateMoved, eventResize: updateMoved
+  });
+  calendar.render();
+}
+byId('event-category').addEventListener('change', () => {
+  byId('event-color').value = settings[byId('event-category').value];
 });
-
-eventCategory.addEventListener('change', () => {
-  eventColor.value = settings.colors[eventCategory.value];
-});
-
-eventForm.addEventListener('submit', (event) => {
+byId('event-form').addEventListener('submit', async (event) => {
   event.preventDefault();
-  const title = eventTitle.value.trim();
-  const start = eventStart.value;
-  const inclusiveEnd = eventEnd.value;
-  const error = byId('event-error');
-
-  if (!title) {
-    error.textContent = 'Indique un intitulé.';
-    return;
-  }
-  if (!isValidDate(start) || !isValidDate(inclusiveEnd) || inclusiveEnd < start) {
-    error.textContent = 'La date de fin doit être valide et postérieure ou égale au début.';
-    return;
-  }
-
-  const exclusiveEnd = moveDay(inclusiveEnd, 1);
-  if (editingEvent) {
-    editingEvent.setDates(start, exclusiveEnd, { allDay: true });
-    editingEvent.setProp('title', title);
-    editingEvent.setProp('color', eventColor.value);
-    editingEvent.setProp('contrastColor', preferredTextColor(eventColor.value));
-    editingEvent.setExtendedProp('category', eventCategory.value);
-  } else if (selectedRange) {
-    calendar.addEvent({
-      title,
-      start,
-      end: exclusiveEnd,
-      allDay: true,
-      color: eventColor.value,
-      contrastColor: preferredTextColor(eventColor.value),
-      extendedProps: { category: eventCategory.value }
-    });
-  }
-  eventDialog.close();
-});
-
-byId('event-delete').addEventListener('click', () => {
-  if (!editingEvent) return;
-  if (!window.confirm(`Supprimer le bloc « ${editingEvent.title} » ?`)) return;
-  editingEvent.remove();
-  eventDialog.close();
-});
-
-byId('event-cancel').addEventListener('click', () => eventDialog.close());
-eventDialog.addEventListener('close', () => {
-  selectedRange = null;
-  editingEvent = null;
-  calendar.unselect();
-});
-
-// Les trois sections servent seulement à organiser l’affichage.
-// Toutes les valeurs restent enregistrées ensemble, comme en v0.4.5.
-function addColorRows(containerId, keys) {
-  const container = byId(containerId);
-  container.replaceChildren();
-
-  for (const kind of keys) {
-    const row = document.createElement('div');
-    row.className = 'setting-row';
-    const label = document.createElement('label');
-    label.htmlFor = `settings-${kind}`;
-    label.textContent = labels[kind];
-    const input = document.createElement('input');
-    input.type = 'color';
-    input.id = `settings-${kind}`;
-    input.value = settings.colors[kind];
-    row.append(label, input);
-    container.append(row);
-  }
-}
-
-function showSettings() {
-  byId('theme-mode').value = settings.theme;
-  byId('today-border-color').value = settings.today.color;
-  byId('today-border-width').value = String(settings.today.width);
-  addColorRows('calendar-colors', calendarColors);
-  addColorRows('event-colors', eventColors);
-  settingsDialog.showModal();
-}
-
-byId('settings-open').addEventListener('click', showSettings);
-byId('settings-cancel').addEventListener('click', () => settingsDialog.close());
-
-byId('settings-reset').addEventListener('click', () => {
-  for (const [kind, color] of Object.entries(defaults)) {
-    byId(`settings-${kind}`).value = color;
-  }
-  byId('theme-mode').value = 'light';
-  byId('today-border-color').value = defaultToday.color;
-  byId('today-border-width').value = String(defaultToday.width);
-});
-
-byId('settings-form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const colors = {};
-  for (const kind of Object.keys(defaults)) {
-    colors[kind] = byId(`settings-${kind}`).value;
-  }
-
-  const today = {
-    color: byId('today-border-color').value,
-    width: Number(byId('today-border-width').value)
+  if (busy) return;
+  const payload = {
+    title: byId('event-title').value.trim(), start: byId('event-start').value,
+    end: validDate(byId('event-end').value) ? moveDay(byId('event-end').value, 1) : '',
+    category: byId('event-category').value, color: byId('event-color').value
   };
-  const theme = byId('theme-mode').value;
-
-  try {
-    localStorage.setItem(storageKey, JSON.stringify({
-      ...colors,
-      theme,
-      todayBorderColor: today.color,
-      todayBorderWidth: today.width
-    }));
-    settings = { colors, today, theme };
-    applyTheme();
-    refreshVisualSettings();
-    settingsDialog.close();
-  } catch {
-    window.alert('Impossible d’enregistrer les préférences dans ce navigateur.');
+  if (!payload.title || !validDate(payload.start) || !validDate(payload.end) || payload.end <= payload.start) {
+    byId('event-error').textContent = 'Vérifie le titre et les dates de début/fin.';
+    return;
   }
+  busy = true;
+  try {
+    await api(currentId ? `/api/events/${currentId}` : '/api/events', currentId ? 'PUT' : 'POST', payload);
+    await refreshEvents();
+    byId('event-dialog').close();
+    notice('Bloc enregistré dans SQLite ✓');
+  } catch (err) {
+    byId('event-error').textContent = `Enregistrement impossible : ${err.message}`;
+  } finally { busy = false; }
 });
-
-calendar.render();
-refreshVisualSettings();
+byId('event-delete').addEventListener('click', async () => {
+  if (busy || !currentId || !window.confirm('Supprimer définitivement ce bloc ?')) return;
+  busy = true;
+  try {
+    await api(`/api/events/${currentId}`, 'DELETE');
+    await refreshEvents();
+    byId('event-dialog').close();
+    notice('Bloc supprimé de SQLite ✓');
+  } catch (err) { byId('event-error').textContent = err.message; }
+  finally { busy = false; }
+});
+byId('event-cancel').addEventListener('click', () => { if (!busy) byId('event-dialog').close(); });
+byId('event-dialog').addEventListener('close', () => {
+  currentId = null; selectedRange = null; calendar?.unselect();
+});
+function buildColorSection(containerId, keys) {
+  const parent = byId(containerId);
+  parent.replaceChildren();
+  keys.forEach(k => {
+    const row = document.createElement('div'); row.className = 'setting-row';
+    const label = document.createElement('label'); label.htmlFor = `settings-${k}`; label.textContent = labels[k];
+    const input = document.createElement('input'); input.id = `settings-${k}`;
+    input.type = 'color'; input.value = settings[k];
+    row.append(label, input); parent.append(row);
+  });
+}
+byId('settings-open').addEventListener('click', () => {
+  if (busy) return;
+  byId('theme-mode').value = settings.theme;
+  byId('today-border-color').value = settings.todayBorderColor;
+  byId('today-border-width').value = String(settings.todayBorderWidth);
+  buildColorSection('calendar-colors', calendarColors);
+  buildColorSection('event-colors', eventColors);
+  byId('settings-error').textContent = '';
+  byId('settings-dialog').showModal();
+});
+byId('settings-cancel').addEventListener('click', () => { if (!busy) byId('settings-dialog').close(); });
+byId('settings-reset').addEventListener('click', () => {
+  colorKeys.forEach(k => { byId(`settings-${k}`).value = defaults[k]; });
+  byId('theme-mode').value = defaults.theme;
+  byId('today-border-color').value = defaults.todayBorderColor;
+  byId('today-border-width').value = String(defaults.todayBorderWidth);
+});
+byId('settings-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (busy) return;
+  const saved = { theme: byId('theme-mode').value,
+    todayBorderColor: byId('today-border-color').value,
+    todayBorderWidth: Number(byId('today-border-width').value) };
+  colorKeys.forEach(k => { saved[k] = byId(`settings-${k}`).value; });
+  busy = true;
+  try {
+    await api('/api/settings', 'PUT', saved);
+    settings = saved; repaint();
+    byId('settings-dialog').close();
+    notice('Paramètres enregistrés dans SQLite ✓');
+  } catch (err) { byId('settings-error').textContent = err.message; }
+  finally { busy = false; }
+});
+async function startup() {
+  notice('Connexion à SQLite…');
+  try {
+    const fromServer = await api('/api/settings');
+    if (Object.keys(fromServer).length === 0) {
+      // Première migration des anciennes préférences du navigateur, si présentes.
+      let local = {};
+      try { local = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch { local = {}; }
+      const migrated = { ...defaults };
+      for (const k of Object.keys(defaults)) {
+        const v = local[k];
+        if (k === 'theme' && ['light', 'dark', 'auto'].includes(v)) migrated[k] = v;
+        else if (k === 'todayBorderWidth' && [1, 2, 3].includes(v)) migrated[k] = v;
+        else if (k !== 'theme' && k !== 'todayBorderWidth' && isHex(v)) migrated[k] = v;
+      }
+      await api('/api/settings', 'PUT', migrated);
+      settings = migrated;
+    } else { settings = { ...defaults, ...fromServer }; }
+    repaint();
+    await refreshEvents();
+    notice('SQLite connecté. Modifications enregistrées automatiquement ✓');
+  } catch (err) { notice(`Connexion SQLite indisponible : ${err.message}`, true); }
+}
+makeCalendar();
+repaint();
+startup();

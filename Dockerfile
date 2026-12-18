@@ -1,11 +1,16 @@
 FROM node:22-alpine AS build
-WORKDIR /app
+WORKDIR /build
 COPY package.json ./
 RUN npm install --no-audit --no-fund
 COPY index.html ./
 COPY src ./src
 RUN npm run build
 
-FROM nginx:1.27-alpine
-COPY --from=build /app/dist/ /usr/share/nginx/html/
+FROM python:3.13-alpine
+WORKDIR /app
+COPY --from=build /build/dist ./dist
+COPY backend/server.py ./server.py
+ENV PORT=80 DATA_DIR=/data STATIC_DIR=/app/dist PYTHONUNBUFFERED=1
+VOLUME ["/data"]
 EXPOSE 80
+CMD ["python", "server.py"]
