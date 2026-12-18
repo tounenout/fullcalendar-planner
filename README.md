@@ -1,55 +1,29 @@
-# FullCalendar Planner
+# FullCalendar Planner v0.2.0
 
-Prototype V0.1.0 d'un calendrier annuel auto-hébergé, bâti avec le paquet **officiel FullCalendar 7.1.5** (Vanilla JS) et Vite.
+## Nouveauté : création de blocs
+- Clique sur une date pour créer un bloc d'un jour.
+- Sélectionne plusieurs dates à la souris dans un mois pour créer un bloc couvrant une période.
+- Donne un nom et choisis une catégorie (Congés, RTT, Vacances, Autre).
+- Clique sur **Créer le bloc**.
 
-## Ce que fait cette version
-- Vue annuelle `multiMonthYear`, 12 mois, jusqu'à 3 colonnes selon l'espace disponible.
-- Interface française, navigation année précédente / suivante / aujourd'hui.
-- Image Docker statique, servie par Nginx.
+### Limites assumées
+- Les événements sont **temporaires (mémoire de la page)** : ils disparaissent au rechargement ou au redémarrage. Ne pas enregistrer de vraies vacances dans cette version.
+- Pas encore de déplacer/redimensionner/supprimer un bloc, ni de base SQLite.
+- La sélection par glisser-déposer entre deux mois distincts n'est pas garantie ; cette V0.2 cible d'abord la sélection dans le même mois.
+- L'affichage annuel, la taille des cases et le défilement interne restent inchangés.
 
-**Pas encore d'événements, de glisser-déposer, de SQLite ou de gestion utilisateurs.** Ces fonctions viendront plus tard. Ne pas utiliser cette V0.1 pour saisir des congés.
+## Publication
+1. Copier le contenu de cette archive dans le dépôt GitHub en conservant `.github/workflows/docker.yml`.
+2. Commit sur `main`.
+3. Créer une nouvelle release/tag **v0.2.0** pointant sur ce commit.
+4. Confirmer le succès du workflow GitHub Actions et la présence de l'image `ghcr.io/tounenout/fullcalendar-planner:v0.2.0`.
+5. Dans TrueNAS, **éditer** l'application existante (ne pas en créer une deuxième sur le même port) et remplacer son image par `:v0.2.0`, ou utiliser `compose.truenas.yaml`.
 
-## Développement local
-Prérequis : Node.js et npm.
+## Environnement
+Version du paquet officiel FullCalendar : **7.1.5**, `temporal-polyfill` : **1.0.8**.
+Node.js 22 est utilisé uniquement à la construction ; Nginx sert ensuite les fichiers statiques.
 
-```sh
-npm install
-npm run dev
-```
-
-Pour vérifier une compilation :
-
-```sh
-npm run build
-```
-
-Pour rendre les installations strictement reproductibles, générer et committer ensuite le `package-lock.json` avec `npm install`, puis passer le Dockerfile de `npm install` à `npm ci`.
-
-## Construction et publication GHCR
-1. Extraire le ZIP et envoyer **son contenu** à la racine du dépôt `tounenout/fullcalendar-planner` (conserver `.github/workflows/docker.yml`).
-2. Vérifier que le workflow apparaît dans l'onglet Actions.
-3. Créer un tag Git **`v0.1.0`** ciblant le commit de cette V0.1.0 (ou une Release associée à ce tag).
-4. Le workflow construit l'image et la publie sous `ghcr.io/tounenout/fullcalendar-planner:v0.1.0`.
-5. Vérifier le succès du workflow, puis mettre le package GHCR en **Public** si nécessaire.
-
-Le workflow ne construit **pas** l'image sur un simple commit de `main` : il réagit aux tags `v*`.
-
-## TrueNAS
-- Apps → Installer via YAML personnalisé.
-- Copier le contenu de `compose.truenas.yaml` dans l'éditeur.
-- Choisir le nom `fullcalendar-planner`.
-- Vérifier que le port `18080` est libre puis déployer.
-- Ouvrir l'adresse IP locale de TrueNAS, port `18080`, en HTTP.
-
-Aucun volume n'est nécessaire : V0.1.0 ne stocke aucune donnée. Le futur backend SQLite demandera un dataset persistant et des sauvegardes.
-
-## Versionnage
-- Application : `v0.1.0` (tag Git et image Docker).
-- FullCalendar : `7.1.5` fixé dans `package.json`.
-- Vite : `6.3.5` fixé dans `package.json`.
-- Éviter `latest`, tester chaque nouvelle version avant le changement de tag dans TrueNAS.
-
-## Sources
-- https://github.com/fullcalendar/fullcalendar
-- https://fullcalendar.io/docs/multimonth-grid
-- https://docs.github.com/actions/publishing-packages/publishing-docker-images
+## Docs
+- https://fullcalendar.io/docs/date-clicking-selecting
+- https://fullcalendar.io/docs/select-callback
+- https://fullcalendar.io/docs/Calendar-addEvent

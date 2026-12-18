@@ -1,26 +1,37 @@
 <!doctype html>
 <html lang="fr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f172a" />
-    <title>FullCalendar Planner</title>
-  </head>
-  <body>
-    <main class="page">
-      <header class="topbar">
-        <div>
-          <p class="eyebrow">MON PLANNING</p>
-          <h1>Calendrier annuel</h1>
-          <p class="subtitle">Une année entière, d'un seul regard.</p>
-        </div>
-        <div class="badge">Version 0.1.0</div>
-      </header>
-      <section class="card" aria-label="Calendrier annuel">
-        <div id="calendar"></div>
-      </section>
-      <footer>Prototype d'affichage • Création, déplacement et sauvegarde des événements prévus en V0.2.</footer>
-    </main>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>FullCalendar Planner</title>
+</head>
+<body>
+<main class="page">
+  <header class="topbar">
+    <div><p class="eyebrow">MON PLANNING</p><h1>Calendrier annuel</h1><p class="subtitle">Clique sur un jour ou sélectionne plusieurs jours pour créer un bloc.</p></div>
+    <div class="badge">Version 0.2.0</div>
+  </header>
+  <section class="card" aria-label="Calendrier annuel"><div id="calendar"></div></section>
+  <footer>Prototype : les blocs créés sont temporaires et disparaissent au rechargement. La sauvegarde viendra ensuite.</footer>
+</main>
+<dialog id="event-dialog" aria-labelledby="event-dialog-title">
+  <form id="event-form" class="event-form">
+    <h2 id="event-dialog-title">Nouveau bloc</h2>
+    <p id="selected-dates" class="selected-dates"></p>
+    <label for="event-title">Intitulé</label>
+    <input id="event-title" name="title" type="text" maxlength="80" placeholder="Ex. Vacances d'été" required />
+    <label for="event-category">Catégorie</label>
+    <select id="event-category" name="category">
+      <option value="conges">Congés</option>
+      <option value="rtt">RTT</option>
+      <option value="vacances">Vacances</option>
+      <option value="autre">Autre</option>
+    </select>
+    <div id="form-error" class="form-error" role="alert" aria-live="polite"></div>
+    <div class="dialog-actions"><button type="button" id="cancel-event" class="secondary">Annuler</button><button type="submit" class="primary">Créer le bloc</button></div>
+  </form>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
 </html>
