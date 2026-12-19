@@ -9,12 +9,11 @@ import 'fullcalendar/themes/classic/palette.css';
 import './style.css';
 import { preferredTextColor } from './contrast.js';
 import { holidaysForYear } from './holidays.js';
-import { schoolBreaks, noSchoolExtra } from './school-zone-b.js';
 
 const $ = id => document.getElementById(id);
-const baseColors = { conges:'#267d55', rtt:'#2563eb', vacances:'#ba5b16', autre:'#8256c5', weekend:'#e9eff7', holiday:'#ffe4e7', school:'#fff2c7' };
-const labels = { conges:'Congés', rtt:'RTT', vacances:'Vacances personnelles', autre:'Autre', weekend:'Week-ends', holiday:'Jours fériés', school:'Vacances scolaires zone B' };
-const calendarKinds = ['weekend','holiday','school'];
+const baseColors = { conges:'#267d55', rtt:'#2563eb', vacances:'#ba5b16', autre:'#8256c5', weekend:'#e9eff7', holiday:'#ffe4e7' };
+const labels = { conges:'Congés', rtt:'RTT', vacances:'Vacances personnelles', autre:'Autre', weekend:'Week-ends', holiday:'Jours fériés' };
+const calendarKinds = ['weekend','holiday'];
 let eventKinds = ['conges','rtt','vacances','autre'];
 let categories = [];
 let categoryBusy = false;
@@ -73,9 +72,6 @@ function dayKind(date) {
   const key=dateKey(date),year=date.getFullYear();
   if(!holidayCache.has(year)) holidayCache.set(year,holidaysForYear(year));
   if(holidayCache.get(year).has(key)) return ['holiday',holidayCache.get(year).get(key)];
-  const school=schoolBreaks.find(([start,end])=>key>=start&&key<end);
-  if(school) return ['school',`Vacances : ${school[2]}`];
-  if(noSchoolExtra.has(key)) return ['school',noSchoolExtra.get(key)];
   if(date.getDay()===0||date.getDay()===6) return ['weekend','Week-end'];
   return [null,''];
 }
@@ -313,7 +309,7 @@ $('settings-form').addEventListener('submit',async event=>{
   const value={theme:$('theme-mode').value,todayBorderColor:$('today-border-color').value,todayBorderWidth:Number($('today-border-width').value)};
   for(const kind of calendarKinds)value[kind]=$(`settings-${kind}`).value;
   busy=true;
-  try {await api('/api/settings','PUT',value);settings=value;refreshAppearance();$('settings-dialog').close();status('Paramètres enregistrés ✓');}
+  try {await api('/api/settings','PUT',value);settings={...settings,...value};refreshAppearance();$('settings-dialog').close();status('Paramètres enregistrés ✓');}
   catch(err){$('settings-error').textContent=err.message;}
   finally{busy=false;}
 });
