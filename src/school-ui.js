@@ -1,130 +1,34 @@
 import './school-ui.css';
-/* FullCalendar Planner v0.7: school-zone management, imported by main.js. */
-const el=id=>document.getElementById(id);
-const fetchJSON=async(path,method='GET',body)=>{
-  const response=await fetch(path,{method,headers:{'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
-  const data=await response.json();
-  if(!response.ok)throw Error(data.error||`HTTP ${response.status}`);
-  return data;
-};
-let zone='B', periods=[], lastSync={}, busy=false, initialized=false;
-const zoneLabel=z=>`Zone ${z}`;
-const iso=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'');
-const plusOne=v=>{const d=new Date(`${v}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);};
-const setMessage=(text,error=false)=>{const node=el('school-message');if(node){node.textContent=text;node.style.color=error?'#e56a70':'';}};
-const colorForSchool=()=>{const v=el('legend-school')?.style.backgroundColor||'';const m=v.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);return m?'#'+[m[1],m[2],m[3]].map(x=>Number(x).toString(16).padStart(2,'0')).join(''):(/^#[0-9a-f]{6}$/i.test(v)?v:'#fff2c7');};
-const textColor=hex=>{const m=(hex||'').match(/^#([\da-f]{6})$/i);if(!m)return '#17233c';const rgb=[0,2,4].map(i=>parseInt(m[1].slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#17233c':'#ffffff';};
-function paint() {
-  const color=colorForSchool();
-  const ranges=periods.filter(p=>iso(p.start)&&iso(p.end));
-  document.querySelectorAll('#calendar [role="cell"][data-date]').forEach(cell=>{
-    const day=cell.dataset.date;
-    const found=ranges.find(p=>day>=p.start&&day<p.end);
-    const previous=cell.dataset.plannerKind;
-    if(previous==='holiday')return;
-    if(found){
-      cell.dataset.plannerKind='school';cell.dataset.schoolSource=found.source;
-      cell.classList.add('planner-colored-day');
-      cell.style.setProperty('--day-custom-bg',color);
-      cell.style.setProperty('--day-text-color',textColor(color));
-      cell.title=found.label;
-    } else if(previous==='school') {
-      delete cell.dataset.plannerKind;delete cell.dataset.schoolSource;
-      cell.classList.remove('planner-colored-day');
-      cell.style.removeProperty('--day-custom-bg');cell.style.removeProperty('--day-text-color');
-      cell.title='';
-    }
-  });
+/* V0.8.1 : un seul module scolaire, préférences SQLite. */
+const $ = id => document.getElementById(id);
+const ZONES = ['A','B','C'];
+let preferences = {zones:['B'],base:'#b8b778'};
+let schoolConfig = {zone:'B',auto:true};
+let periods = {A:[],B:[],C:[]};
+let syncStatus = {};
+let busy = false;
+const hexRgb = hex => [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+function hsl([r,g,b]) {
+  r/=255;g/=255;b/=255;
+  const hi=Math.max(r,g,b),lo=Math.min(r,g,b),d=hi-lo;
+  let h=0,s=0,l=(hi+lo)/2;
+  if(d){s=d/(1-Math.abs(2*l-1));h=hi===r?((g-b)/d)%6:hi===g?(b-r)/d+2:(r-g)/d+4;h*=60;}
+  return [(h+360)%360,s,l];
 }
-function renderPeriods(){
-  const parent=el('school-periods');if(!parent)return;
-  parent.replaceChildren();
-  const display=periods.filter(p=>p.end>=new Date().toISOString().slice(0,10)).slice(0,50);
-  for(const p of display){
-    const row=document.createElement('div');row.className='school-row';
-    const info=document.createElement('span');info.textContent=`${p.label} : ${p.start} → ${p.end} (${p.source==='manual'?'manuel':'officiel'})`;
-    row.append(info);
-    if(p.source==='manual'){
-      const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Modifier';
-      edit.addEventListener('click',()=>{
-        const name=prompt('Nom de la période',p.label);if(name===null)return;
-        const start=prompt('Début AAAA-MM-JJ',p.start);if(start===null)return;
-        const end=prompt('Fin exclusive AAAA-MM-JJ',p.end);if(end===null)return;
-        action(async()=>{await fetchJSON(`/api/school/periods/${encodeURIComponent(p.id)}`,'PUT',{label:name,start,end,zone});await reload();});
-      });
-      const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Supprimer';
-      remove.addEventListener('click',()=>{if(confirm(`Supprimer « ${p.label} » ?`))action(async()=>{await fetchJSON(`/api/school/periods/${encodeURIComponent(p.id)}`,'DELETE');await reload();});});
-      row.append(edit,remove);
-    }
-    parent.append(row);
-  }
-  if(!display.length)parent.textContent='Aucune période enregistrée pour cette zone.';
-}
-async function action(fn){
-  if(busy)return;busy=true;setMessage('Mise à jour…');
-  try{await fn();setMessage('Enregistré ✓');}catch(e){setMessage(e.message,true);}finally{busy=false;}
-}
-async function reload(){
-  const [config,rows,status]=await Promise.all([fetchJSON('/api/school/config'),fetchJSON(`/api/school/periods?zone=${zone}`),fetchJSON('/api/school/status')]);
-  zone=config.zone;periods=rows;lastSync=status;
-  el('school-zone').value=zone;el('school-auto').checked=config.auto;
-  const last=status[zone];el('school-last-sync').textContent=last?`Dernière synchro : ${new Date(last).toLocaleString('fr-FR')}`:'Aucune synchronisation pour cette zone';
-  renderPeriods();paint();
-}
-function buildPanel(){
-  const dialog=el('settings-dialog');if(!dialog||el('school-panel'))return false;
-  const section=document.createElement('section');section.id='school-panel';section.className='settings-section';
-  section.innerHTML=`<h3>🏫 Vacances scolaires</h3>
-  <div class="setting-row"><label for="school-zone">Zone affichée</label><select id="school-zone"><option value="A">Zone A</option><option value="B">Zone B</option><option value="C">Zone C</option></select></div>
-  <div class="setting-row"><label for="school-auto">Synchronisation automatique</label><input id="school-auto" type="checkbox" checked></div>
-  <p id="school-last-sync" class="muted">Aucune synchronisation</p>
-  <button type="button" id="school-sync" class="secondary">Synchroniser maintenant</button>
-  <h4>Périodes enregistrées</h4><div id="school-periods"></div>
-  <h4>Ajouter une période manuelle</h4>
-  <div class="school-add"><input id="school-name" maxlength="100" placeholder="Nom" aria-label="Nom de la période"><label>Début<input id="school-start" type="date"></label><label>Fin incluse<input id="school-end" type="date"></label><button id="school-add" type="button" class="primary">Ajouter</button></div>
-  <p id="school-message" class="muted" role="status" aria-live="polite"></p>`;
-  const actions=dialog.querySelector('.settings-actions');
-  actions?.parentElement.insertBefore(section,actions);
-  el('school-zone').addEventListener('change',()=>action(async()=>{
-    zone=el('school-zone').value;
-    await fetchJSON('/api/school/config','PUT',{zone});await reload();
-    if(!lastSync[zone]&&el('school-auto').checked)await syncZone();
-  }));
-  el('school-auto').addEventListener('change',()=>action(async()=>{await fetchJSON('/api/school/config','PUT',{auto:el('school-auto').checked});}));
-  el('school-sync').addEventListener('click',()=>action(syncZone));
-  el('school-add').addEventListener('click',()=>action(async()=>{
-    const start=el('school-start').value,end=el('school-end').value;
-    if(!iso(start)||!iso(end)||end<start)throw Error('Dates invalides');
-    await fetchJSON('/api/school/periods','POST',{zone,label:el('school-name').value,start,end:plusOne(end)});
-    el('school-name').value='';await reload();
-  }));
-  return true;
-}
-async function syncZone(){
-  const result=await fetchJSON('/api/school/sync','POST',{zone});await reload();
-  setMessage(`${result.count} périodes officielles synchronisées ✓`);
-}
-async function boot(){
-  if(initialized||!buildPanel())return;
-  initialized=true;
-  try{
-    const config=await fetchJSON('/api/school/config');zone=config.zone;
-    await reload();
-    if(config.auto){
-      const last=lastSync[zone];
-      if(!last||Date.now()-new Date(last).getTime()>7*86400000){
-        try{await syncZone();}catch(e){setMessage(`Données locales conservées : ${e.message}`,true);}
-      }
-    }
-  }catch(e){setMessage(`Vacances scolaires : ${e.message}`,true);}
-  const calendar=el('calendar');
-  if(calendar){
-    let pending=false;
-    new MutationObserver(()=>{
-      if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;paint();});}
-    }).observe(calendar,{childList:true,subtree:true});
-  }
-  el('settings-open')?.addEventListener('click',()=>{reload().catch(e=>setMessage(e.message,true));});
-  el('settings-dialog')?.addEventListener('close',()=>requestAnimationFrame(paint));
-}
+function hex(h,s,l){const a=s*Math.min(l,1-l);const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return '#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('');}
+function colors(){const [h,s,l]=hsl(hexRgb(preferences.base));const mid=Math.max(.38,Math.min(.62,l));const sat=Math.max(.25,Math.min(.65,s));return {A:hex(h,sat,Math.min(.8,mid+.18)),B:hex(h,sat,mid),C:hex(h,sat,Math.max(.25,mid-.15)),overlap:hex(h,Math.min(.78,sat+.12),.2)};}
+function teachers(label){return /pr[eé][ -]?rentr[eé]e|enseignants?|professeurs?/i.test(label||'');}
+async function api(path,method='GET',payload){const response=await fetch(path,{method,cache:'no-store',headers:{'Content-Type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});const body=await response.json();if(!response.ok)throw Error(body.error||`HTTP ${response.status}`);return body;}
+function message(text,failed=false){const node=$('school-message');if(node){node.textContent=text;node.style.color=failed?'#ed7777':'';}}
+function item(host,name,color){const span=document.createElement('span');span.className='multi-school-legend-item';const swatch=document.createElement('i');swatch.className='swatch';swatch.style.backgroundColor=color;span.append(swatch,document.createTextNode(name));host.append(span);}
+function legend(){const original=$('legend-school')?.closest('span');if(!original)return;original.style.display='none';let host=$('school-zone-legend');if(!host){host=document.createElement('span');host.id='school-zone-legend';host.className='multi-school-legend';original.after(host);}host.replaceChildren();const palette=colors();for(const z of preferences.zones)item(host,`Zone ${z}`,palette[z]);if(preferences.zones.length>1)item(host,'Superposition',palette.overlap);host.style.display=preferences.zones.length?'inline-flex':'none';}
+function paint(){const palette=colors();document.querySelectorAll('#calendar [role="cell"][data-date]').forEach(cell=>{if(cell.dataset.plannerKind==='holiday')return;const day=cell.dataset.date;const zones=preferences.zones.filter(z=>periods[z].some(p=>!teachers(p.label)&&day>=p.start&&day<p.end));if(zones.length){const bg=zones.length>1?palette.overlap:palette[zones[0]];cell.dataset.plannerKind='school';cell.classList.add('planner-colored-day','multi-school-day');cell.style.setProperty('--day-custom-bg',bg);cell.style.setProperty('--day-text-color',zones.length>1||zones[0]==='C'?'#ffffff':'#17233c');cell.title=`Vacances scolaires : ${zones.join(', ')}`;}else if(cell.dataset.plannerKind==='school'){cell.classList.remove('planner-colored-day','multi-school-day');delete cell.dataset.plannerKind;cell.style.removeProperty('--day-custom-bg');cell.style.removeProperty('--day-text-color');cell.title='';}});legend();}
+function preview(){const host=$('school-preview');if(!host)return;host.replaceChildren();const palette=colors();for(const [name,key] of [['Zone A','A'],['Zone B','B'],['Zone C','C'],['Superposition','overlap']])item(host,name,palette[key]);legend();}
+async function persist(){preferences=await api('/api/school/preferences','PUT',preferences);paint();preview();}
+async function load(){const zones=preferences.zones;await Promise.all(zones.map(async z=>{let list=await api(`/api/school/periods?zone=${z}`);if(!list.length&&schoolConfig.auto){try{await api('/api/school/sync','POST',{zone:z});list=await api(`/api/school/periods?zone=${z}`);}catch(err){message(`Zone ${z} : ${err.message}`,true);}}periods[z]=list.filter(p=>!teachers(p.label));}));paint();renderPeriods();}
+async function run(fn){if(busy)return;busy=true;try{await fn();message('Enregistré ✓');}catch(err){message(err.message,true);}finally{busy=false;}}
+function renderPeriods(){const host=$('school-periods');if(!host)return;host.replaceChildren();const all=preferences.zones.flatMap(z=>periods[z].map(p=>({...p,zone:z})));const future=all.filter(p=>p.end>=new Date().toISOString().slice(0,10)).slice(0,50);for(const p of future){const row=document.createElement('div');row.className='school-row';const text=document.createElement('span');text.textContent=`${p.zone} · ${p.label} : ${p.start} → ${p.end} (${p.source==='manual'?'manuel':'officiel'})`;row.append(text);if(p.source==='manual'){const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Modifier';edit.addEventListener('click',()=>{const label=prompt('Nom',p.label);if(label===null)return;const start=prompt('Début AAAA-MM-JJ',p.start);if(start===null)return;const end=prompt('Fin exclusive AAAA-MM-JJ',p.end);if(end===null)return;run(async()=>{await api(`/api/school/periods/${encodeURIComponent(p.id)}`,'PUT',{label,start,end,zone:p.zone});await load();});});const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Supprimer';remove.addEventListener('click',()=>{if(confirm(`Supprimer ${p.label} ?`))run(async()=>{await api(`/api/school/periods/${encodeURIComponent(p.id)}`,'DELETE');await load();});});row.append(edit,remove);}host.append(row);}if(!future.length)host.textContent='Aucune période pour les zones sélectionnées.';}
+function build(){const dialog=$('settings-dialog');if(!dialog||$('school-panel'))return;const section=document.createElement('section');section.className='settings-section';section.id='school-panel';section.innerHTML=`<h3>🏫 Vacances scolaires</h3><p class="muted">Zones à afficher</p><div id="school-checks" class="multi-school-checks"></div><div class="setting-row"><label for="school-base">Couleur de base</label><input type="color" id="school-base"></div><div id="school-preview" class="multi-school-legend school-preview"></div><div class="setting-row"><label for="school-auto">Synchronisation automatique</label><input id="school-auto" type="checkbox"></div><p id="school-last-sync" class="muted"></p><button id="school-sync" type="button" class="secondary">Synchroniser maintenant</button><h4>Périodes enregistrées</h4><div id="school-periods"></div><h4>Ajouter une période manuelle</h4><div class="school-add"><label>Zone<select id="school-manual-zone"><option>A</option><option>B</option><option>C</option></select></label><input id="school-name" maxlength="100" placeholder="Nom" aria-label="Nom de la période"><label>Début<input id="school-start" type="date"></label><label>Fin incluse<input id="school-end" type="date"></label><button type="button" id="school-add" class="primary">Ajouter</button></div><p id="school-message" class="muted" role="status" aria-live="polite"></p>`;const actions=dialog.querySelector('.settings-actions');actions.before(section);const checks=$('school-checks');for(const z of ZONES){const label=document.createElement('label');const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.dataset.zone=z;checkbox.checked=preferences.zones.includes(z);checkbox.addEventListener('change',()=>run(async()=>{preferences.zones=ZONES.filter(zone=>checks.querySelector(`[data-zone="${zone}"]`).checked);await persist();await load();}));label.append(checkbox,document.createTextNode(` Zone ${z}`));checks.append(label);}
+$('school-base').value=preferences.base;$('school-base').addEventListener('change',()=>run(async()=>{preferences.base=$('school-base').value;await persist();}));$('school-auto').checked=schoolConfig.auto;$('school-auto').addEventListener('change',()=>run(async()=>{schoolConfig=await api('/api/school/config','PUT',{auto:$('school-auto').checked});}));$('school-sync').addEventListener('click',()=>run(async()=>{for(const z of preferences.zones)await api('/api/school/sync','POST',{zone:z});await load();}));$('school-add').addEventListener('click',()=>run(async()=>{const start=$('school-start').value,end=$('school-end').value;if(!start||!end||end<start)throw Error('Dates invalides');const next=new Date(`${end}T12:00:00Z`);next.setUTCDate(next.getUTCDate()+1);await api('/api/school/periods','POST',{zone:$('school-manual-zone').value,label:$('school-name').value,start,end:next.toISOString().slice(0,10)});$('school-name').value='';await load();}));preview();}
+async function boot(){try{[preferences,schoolConfig,syncStatus]=await Promise.all([api('/api/school/preferences'),api('/api/school/config'),api('/api/school/status')]);}catch(err){console.error('Configuration scolaire',err);return;}build();await load().catch(err=>message(err.message,true));const cal=$('calendar');if(cal){let pending=false;new MutationObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;paint();});}}).observe(cal,{subtree:true,childList:true});}$('settings-open')?.addEventListener('click',()=>{const last=preferences.zones.map(z=>syncStatus[z]).filter(Boolean);$('school-last-sync').textContent=last.length?`Dernière synchro : ${new Date(last.sort().at(-1)).toLocaleString('fr-FR')}`:'Aucune synchronisation';});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();

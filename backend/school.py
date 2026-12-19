@@ -76,6 +76,8 @@ def parse_ics(text, zone):
             key=key.split(';',1)[0].upper()
             if key in ('DTSTART','DTEND','SUMMARY','UID'): event[key]=value
     if not events: raise ValueError('Aucune période valide dans le calendrier officiel')
+    # teacher_period_filter_v081 : exclusion des événements réservés aux enseignants
+    events=[e for e in events if not re.search(r'pr[eé][ -]?rentr[eé]e|enseignants?|professeurs?',e[2],re.I)]
     return events
 
 

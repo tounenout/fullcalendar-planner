@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from urllib.error import URLError
 from school import init_school, config as school_config, set_config as set_school_config
+import school_preferences as schoolprefs
 from school import periods as school_periods, sync as school_sync, status as school_status
 from school import add_manual, update_manual, ZONES
 
@@ -77,6 +78,10 @@ class Handler(SimpleHTTPRequestHandler):
         path=urlsplit(self.path).path
         query=parse_qs(urlsplit(self.path).query)
         with connect() as db:
+            if path == '/api/school/preferences':
+                if method == 'GET': return self.send(200,schoolprefs.read(db))
+                if method == 'PUT': return self.send(200,schoolprefs.write(db,self.payload()))
+
             if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'0.7.0'})
             if path=='/api/school/config':
                 if method=='GET':return self.send(200,school_config(db))

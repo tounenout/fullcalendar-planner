@@ -11,6 +11,7 @@ WORKDIR /app
 COPY --from=build /build/dist ./dist
 COPY backend/server.py ./server.py
 COPY backend/school.py ./school.py
+COPY backend/school_preferences.py ./school_preferences.py
 ENV PORT=80 DATA_DIR=/data STATIC_DIR=/app/dist PYTHONUNBUFFERED=1
 VOLUME ["/data"]
 EXPOSE 80
