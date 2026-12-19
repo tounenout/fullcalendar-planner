@@ -1,0 +1,9 @@
+/* Addition isolée: aucun changement au quadrillage validé. */
+#school-panel h4{margin:18px 0 8px;color:var(--text)}
+#school-panel .school-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+#school-panel .school-row span{flex:1 1 210px;font-size:.83rem;color:var(--text)}
+#school-panel .school-row button{padding:6px 9px;font-size:.8rem}
+#school-panel .school-add{display:flex;flex-wrap:wrap;gap:9px;align-items:end}
+#school-panel .school-add>input{flex:1 1 180px}
+#school-panel .school-add label{flex:1 1 120px;font-size:.85rem}
+#school-panel input[type=checkbox]{width:20px;height:20px;accent-color:var(--primary)}
