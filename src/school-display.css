@@ -1,0 +1,10 @@
+/* Masquer uniquement la couleur scolaire, sans effacer les périodes SQLite.
+   Le sélecteur vise les cellules marquées par le module V0.7.0. */
+:root.school-hidden #calendar [data-planner-kind="school"] {
+  background:var(--day)!important;
+  color:var(--text)!important;
+}
+:root.school-hidden #calendar [data-planner-kind="school"] a:not(.fc-event),
+:root.school-hidden #calendar [data-planner-kind="school"] .fc-daygrid-day-number {
+  color:var(--text)!important;
+}
