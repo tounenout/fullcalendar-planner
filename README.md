@@ -1,28 +1,36 @@
-# FullCalendar Planner v0.7.2 : patch d'affichage
+# FullCalendar Planner v0.8.0 - module multizone (patch de test)
 
-Cette archive est un **ajout**, pas une version autonome. Elle contient deux fichiers à ajouter au dossier `src/` de ton dépôt v0.7.1 :
-- `src/school-display.js`
-- `src/school-display.css`
+Ce ZIP est un patch **à appliquer au dépôt existant v0.7.2**, pas un dépôt complet.
 
-Dans `index.html`, ajouter **après** la balise qui charge `/src/school-ui.js` :
+## Fichiers à ajouter
+- `src/school-multizone.js`
+- `src/school-multizone.css`
 
-    <script type="module" src="/src/school-display.js"></script>
+## Une ligne à ajouter dans index.html
+Juste après la balise qui charge `school-display.js`, ajouter :
 
-Dans `src/school-display.js`, ajouter au tout début :
+    <script type="module" src="/src/school-multizone.js"></script>
 
-    import './school-display.css';
-
-Ou, plus simplement, utiliser la variante de `school-display.js` déjà fournie : elle inclut cet import.
+Le CSS est déjà importé dans le nouveau JS. Conserver `school-ui.js`, `school-display.js` et les autres fichiers existants. Ne rien modifier dans le Dockerfile ni dans SQLite.
 
 ## Fonctions
-- Légende « Vacances scolaires · Zone B » (A/B/C selon la zone choisie).
-- Interrupteur « Afficher les vacances scolaires » dans les paramètres.
-- Désactiver l'affichage ne supprime ni les données ni la synchronisation.
-- Thèmes clair et sombre inchangés.
+- Cases A, B, C activables séparément ou simultanément.
+- Une couleur de base, palette dérivée automatiquement : trois variantes et une couleur foncée pour les superpositions.
+- Légende des zones sélectionnées et des superpositions.
+- Exclusion **à l'affichage** des entrées dont le libellé contient prérentrée / enseignants / professeurs.
+- Utilise l'API `/api/school/periods?zone=A|B|C` déjà disponible.
+- Les zones absentes sont synchronisées à la première sélection.
 
-## Limite importante
-L'état afficher/masquer est enregistré dans **localStorage du navigateur**, pas dans SQLite. Il est donc propre à chaque navigateur. Une prochaine consolidation du backend pourra le rendre partagé entre appareils.
+## Limitations importantes
+- Le filtrage des événements enseignants est **visuel uniquement**. Le backend v0.7.x peut encore stocker ces lignes dans SQLite. Une consolidation ultérieure de `backend/school.py` devra les exclure à l'import.
+- La sélection multizone et la couleur de base sont enregistrées dans le `localStorage` du navigateur, pas dans SQLite.
+- Le sélecteur historique « Zone affichée » reste dans les paramètres et continue à piloter la zone utilisée pour les ajouts manuels.
+- Le rendu simultané dépend de la compatibilité avec les modules v0.7.x et **n'a pas été testé dans Edge / TrueNAS**.
 
-L'affichage multizone est réservé à la V0.8.0 : une couleur de base choisie par l'utilisateur, trois nuances A/B/C et une couleur plus foncée pour les chevauchements, avec légende adaptée.
+## Déploiement
+1. Ajouter les deux fichiers et la balise script dans `index.html`.
+2. Commit et tag `v0.8.0` (ou une étiquette de préversion).
+3. Vérifier la compilation GitHub Actions, puis l'image TrueNAS.
+4. Tester A seule, B seule, C seule, A+B, A+B+C, désactivation, thèmes clair/sombre, et les périodes prérentrée.
 
-Le rendu réel doit être validé sur TrueNAS. Conserver la version précédente comme repli.
+Conserver la v0.7.2 comme version de repli. Aucun changement SQLite.

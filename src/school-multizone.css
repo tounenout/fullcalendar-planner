@@ -1,0 +1,11 @@
+.multi-school-controls{padding:14px 0;border-bottom:1px solid var(--border)}
+.multi-school-controls h4{margin:0 0 7px}
+.multi-school-checks{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0}
+.multi-school-checks label{display:inline-flex;align-items:center;gap:5px}
+.multi-school-controls input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary)}
+.multi-school-controls input[type=color]{vertical-align:middle;width:52px;height:35px}
+.multi-school-legend{display:inline-flex;flex-wrap:wrap;gap:12px;align-items:center}
+.multi-school-legend-item{display:inline-flex;align-items:center;gap:6px}
+#calendar .multi-school-day{background:var(--day-custom-bg)!important}
+#calendar .multi-school-day a:not(.fc-event){color:var(--day-text-color)!important}
+:root.school-hidden #calendar .multi-school-day{background:var(--day)!important}
