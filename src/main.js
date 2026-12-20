@@ -208,7 +208,12 @@ $('category-add').addEventListener('click',()=>{
   const name=$('category-new-name').value.trim();const color=$('category-new-color').value;
   if(!name || name.length>40){categoryError('Nom de type invalide');return;}
   if(draftCategories.some(c=>c.name.trim().toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){categoryError('Nom déjà utilisé');return;}
-  draftCategories.push({id:'cat_'+crypto.randomUUID().replaceAll('-','').slice(0,12),name,color,usage_count:0});
+  // getRandomValues fonctionne aussi sur une connexion HTTP locale (contrairement à randomUUID).
+  const bytes = new Uint8Array(8);
+  if (globalThis.crypto?.getRandomValues) crypto.getRandomValues(bytes);
+  else { categoryError('Générateur sécurisé indisponible'); return; }
+  const id = 'cat_' + Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
+  draftCategories.push({id,name,color,usage_count:0});
   $('category-new-name').value='';categoryError('');renderCategories();
 });
 calendar=new Calendar($('calendar'),{
