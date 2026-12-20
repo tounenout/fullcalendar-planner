@@ -16,7 +16,20 @@ function hsl([r,g,b]) {
   return [(h+360)%360,s,l];
 }
 function hex(h,s,l){const a=s*Math.min(l,1-l);const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return '#'+[f(0),f(8),f(4)].map(v=>v.toString(16).padStart(2,'0')).join('');}
-function colors(){const [h,s,l]=hsl(hexRgb(preferences.base));const mid=Math.max(.38,Math.min(.62,l));const sat=Math.max(.25,Math.min(.65,s));return {A:hex(h,sat,Math.min(.8,mid+.18)),B:hex(h,sat,mid),C:hex(h,sat,Math.max(.25,mid-.15)),overlap:hex(h,Math.min(.78,sat+.12),.2)};}
+function colors() {
+  const [h, s, l] = hsl(hexRgb(preferences.base));
+  // Palette resserrée : mêmes teinte et saturation pour A/B/C.
+  // Bornes évitant des nuances indiscernables aux extrêmes.
+  const mid = Math.max(0.39, Math.min(0.63, l));
+  const sat = Math.max(0.22, Math.min(0.55, s));
+  return {
+    A: hex(h, sat, Math.min(0.78, mid + 0.07)),
+    B: hex(h, sat, mid),
+    C: hex(h, sat, Math.max(0.28, mid - 0.07)),
+    // La superposition reste plus soutenue sans devenir presque noire.
+    overlap: hex(h, Math.min(0.60, sat + 0.03), Math.max(0.24, mid - 0.17))
+  };
+}
 function teachers(label){return /pr[eé][ -]?rentr[eé]e|enseignants?|professeurs?/i.test(label||'');}
 async function api(path,method='GET',payload){const response=await fetch(path,{method,cache:'no-store',headers:{'Content-Type':'application/json'},...(payload===undefined?{}:{body:JSON.stringify(payload)})});const body=await response.json();if(!response.ok)throw Error(body.error||`HTTP ${response.status}`);return body;}
 function message(text,failed=false){const node=$('school-message');if(node){node.textContent=text;node.style.color=failed?'#ed7777':'';}}
