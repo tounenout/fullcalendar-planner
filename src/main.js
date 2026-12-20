@@ -346,7 +346,8 @@ $('settings-open').addEventListener('click',async()=>{
   try {
     // Relecture systématique de SQLite à chaque ouverture, sans F5.
     await refreshCategories();
-    renderCategories();
+	renderCategories();
+	await loadBackupSettings();
     $('settings-dialog').showModal();
   } catch(err) {
     status(`Impossible d'actualiser les types : ${err.message}`,true);
