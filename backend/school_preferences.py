@@ -6,6 +6,7 @@ DEFAULT={'zones':['B'],'base':'#b8b778','priority':['holiday','weekend','school'
 DAY_KINDS=('holiday','weekend','school')
 
 def init(db):
+    db.execute('CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY,value TEXT NOT NULL)')
     db.execute('CREATE TABLE IF NOT EXISTS school_preferences (id INTEGER PRIMARY KEY CHECK(id=1), zones TEXT NOT NULL, base TEXT NOT NULL)')
     db.execute('INSERT OR IGNORE INTO school_preferences VALUES (1,?,?)',(json.dumps(DEFAULT['zones']),DEFAULT['base']))
 
