@@ -291,3 +291,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .category-create label { flex-basis:100%; }
 .category-create input[type="text"] { flex:1 1 140px; }
 @media(max-width:480px) { .category-row { grid-template-columns:minmax(0,1fr) 56px; } .category-row button { width:100%; } }
+
+/* V0.9.6.2 : le paragraphe d'erreur est entre les panneaux
+   Types d'evenements et Priorite des couleurs dans index.html.
+   Ne pas reserver d'espace lorsqu'il n'y a aucune erreur. */
+#settings-dialog #settings-error:empty { display: none; }
+#settings-dialog #settings-error:not(:empty) { margin-block: 0; }
