@@ -83,11 +83,25 @@ function decorateDay(info) {
   paintDay(info.el);
 }
 function paintDay(cell) {
-  const kind=cell.dataset.plannerKind;
-  if(kind){cell.style.setProperty('--day-custom-bg',settings[kind]);cell.style.setProperty('--day-text-color',preferredTextColor(settings[kind]));}
-  if(cell.classList.contains('planner-today')){
-    cell.style.setProperty('--today-border-color',settings.todayBorderColor);
-    cell.style.setProperty('--today-border-width',`${settings.todayBorderWidth}px`);
+  const kind = cell.dataset.plannerKind;
+
+  if (kind && kind !== 'school') {
+    cell.style.setProperty('--day-custom-bg', settings[kind]);
+    cell.style.setProperty(
+      '--day-text-color',
+      preferredTextColor(settings[kind])
+    );
+  }
+
+  if (cell.classList.contains('planner-today')) {
+    cell.style.setProperty(
+      '--today-border-color',
+      settings.todayBorderColor
+    );
+    cell.style.setProperty(
+      '--today-border-width',
+      `${settings.todayBorderWidth}px`
+    );
   }
 }
 function refreshAppearance() {
