@@ -121,10 +121,10 @@ function refreshAppearance() {
 function categoryById(id) { return categories.find(c => c.id === id); }
 function defaultCategoryColor(id) { return categoryById(id)?.color || settings.autre; }
 function eventPayload(ev) {
-  return {title:ev.title,start:ev.startStr,end:ev.endStr||addDays(ev.startStr,1),category:ev.extendedProps.category||'autre',color:hex(ev.color)?ev.color:defaultCategoryColor(ev.extendedProps.category)};
+  return {title:ev.title,start:ev.startStr,end:ev.endStr||addDays(ev.startStr,1),category:ev.extendedProps.category||'autre',color:defaultCategoryColor(ev.extendedProps.category)};
 }
 function eventConfiguration(row) {
-  return {id:row.id,title:row.title,start:row.start,end:row.end,allDay:true,color:row.color,contrastColor:preferredTextColor(row.color),extendedProps:{category:row.category}};
+  return {id:row.id,title:row.title,start:row.start,end:row.end,allDay:true,color:defaultCategoryColor(row.category),contrastColor:preferredTextColor(defaultCategoryColor(row.category)),extendedProps:{category:row.category}};
 }
 let calendar;
 async function refreshEvents() {
@@ -147,7 +147,6 @@ function openCreate(start,endExclusive) {
   $('event-heading').textContent='Nouveau bloc';$('event-save').textContent='Créer le bloc';$('event-error').textContent='';
   $('selected-dates').textContent=description(start,endExclusive);
   $('event-start').value=start;$('event-end').value=addDays(endExclusive,-1);
-  $('event-color').value=defaultCategoryColor($('event-category').value);
   $('event-dialog').showModal();
 }
 function openEdit(ev) {
@@ -158,7 +157,7 @@ function openEdit(ev) {
   $('selected-dates').textContent=description(ev.startStr,end);
   $('event-title').value=ev.title;
   const category=categoryById(ev.extendedProps.category)?.id || categories[0]?.id;
-  $('event-category').value=category;$('event-color').value=hex(ev.color)?ev.color:defaultCategoryColor(category);
+  $('event-category').value=category;
   $('event-start').value=ev.startStr;$('event-end').value=addDays(end,-1);
   $('event-dialog').showModal();
 }
@@ -238,11 +237,10 @@ calendar=new Calendar($('calendar'),{
   eventDrop:persistMove,eventResize:persistMove
 });
 calendar.render();
-$('event-category').addEventListener('change',()=>{$('event-color').value=defaultCategoryColor($('event-category').value);});
 $('event-form').addEventListener('submit',async event=>{
   event.preventDefault();if(busy||!ready)return;
   const start=$('event-start').value,last=$('event-end').value;
-  const payload={title:$('event-title').value.trim(),start,end:validDate(last)?addDays(last,1):'',category:$('event-category').value,color:$('event-color').value};
+  const payload={title:$('event-title').value.trim(),start,end:validDate(last)?addDays(last,1):'',category:$('event-category').value,color:defaultCategoryColor($('event-category').value)};
   if(!payload.title||!validDate(payload.start)||!validDate(payload.end)||payload.end<=payload.start){$('event-error').textContent='Vérifie le titre et les dates.';return;}
   busy=true;
   try {
@@ -336,7 +334,7 @@ $('settings-form').addEventListener('submit',async event=>{
   busy=true;$('settings-error').textContent='';
   try {
     await api('/api/settings/all','PUT',{settings:value,categories:rows,backup:{frequency:backupFrequency.value,retention_days:days,weekly_day:Number($('backup-weekday').value)}});
-    settings={...settings,...value};refreshAppearance();await refreshCategories();
+    settings={...settings,...value};refreshAppearance();await refreshCategories();await refreshEvents();
     $('settings-dialog').close();status('Tous les paramètres enregistrés ✓');
   } catch(err){$('settings-error').textContent=err.message;}
   finally{busy=false;}

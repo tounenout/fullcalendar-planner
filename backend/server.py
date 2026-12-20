@@ -1,4 +1,4 @@
-"""FullCalendar Planner 0.9.7.3 - SQLite API + official school holidays."""
+"""FullCalendar Planner 0.9.7.5 - SQLite API + official school holidays."""
 import json
 import os
 import re
@@ -49,12 +49,12 @@ def validate_date(v):
 
 def event_values(db,data):
     if not isinstance(data,dict):raise ValueError('Objet JSON attendu')
-    title,start,end,category,color=(data.get(k) for k in ('title','start','end','category','color'))
+    title,start,end,category=(data.get(k) for k in ('title','start','end','category'))
     if not isinstance(title,str) or not 1<=len(title.strip())<=80:raise ValueError('Titre invalide')
     if validate_date(end)<=validate_date(start):raise ValueError('Dates invalides')
-    if not isinstance(category,str) or not db.execute('SELECT 1 FROM event_categories WHERE id=?',(category,)).fetchone():raise ValueError('Type inconnu')
-    if not isinstance(color,str) or not HEX.fullmatch(color):raise ValueError('Couleur invalide')
-    return title.strip(),start,end,category,color.lower()
+    row=db.execute('SELECT color FROM event_categories WHERE id=?',(category,)).fetchone() if isinstance(category,str) else None
+    if not row:raise ValueError('Type inconnu')
+    return title.strip(),start,end,category,row['color']
 
 def category_values(data):
     if not isinstance(data,dict):raise ValueError('Objet JSON attendu')
@@ -94,7 +94,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if method == 'GET': return self.send(200,schoolprefs.read(db))
                 if method == 'PUT': return self.send(200,schoolprefs.write(db,self.payload()))
 
-            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'0.9.7.3'})
+            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'0.9.7.5'})
             if path=='/api/school/config':
                 if method=='GET':return self.send(200,school_config(db))
                 if method=='PUT':return self.send(200,set_school_config(db,self.payload()))
@@ -132,6 +132,7 @@ class Handler(SimpleHTTPRequestHandler):
                   name,color=category_values(self.payload())
                   if db.execute('SELECT 1 FROM event_categories WHERE name=? COLLATE NOCASE AND id<>?',(name,cid)).fetchone():return self.send(409,{'error':'Nom déjà utilisé'})
                   db.execute('UPDATE event_categories SET name=?,color=? WHERE id=?',(name,color,cid))
+                  db.execute('UPDATE events SET color=? WHERE category=?',(color,cid))
                   return self.send(200,{'id':cid,'name':name,'color':color})
                 if method=='DELETE':
                   count=db.execute('SELECT COUNT(*) FROM events WHERE category=?',(cid,)).fetchone()[0]
@@ -139,7 +140,7 @@ class Handler(SimpleHTTPRequestHandler):
                   if db.execute('SELECT COUNT(*) FROM event_categories').fetchone()[0]<=1:return self.send(409,{'error':'Conserver au moins un type'})
                   db.execute('DELETE FROM event_categories WHERE id=?',(cid,));return self.send(200,{'ok':True})
             if path=='/api/events':
-                if method=='GET':return self.send(200,[dict(x) for x in db.execute('SELECT * FROM events ORDER BY start,id')])
+                if method=='GET':return self.send(200,[dict(x) for x in db.execute('SELECT e.id,e.title,e.start,e.end,e.category,c.color FROM events e JOIN event_categories c ON c.id=e.category ORDER BY e.start,e.id')])
                 if method=='POST':
                   values=event_values(db,self.payload());eid=str(uuid.uuid4())
                   db.execute('INSERT INTO events VALUES (?,?,?,?,?,?)',(eid,*values))
@@ -190,6 +191,7 @@ class Handler(SimpleHTTPRequestHandler):
                 for cid in incoming & set(existing):db.execute('UPDATE event_categories SET name=? WHERE id=?',('__tmp_'+uuid.uuid4().hex,cid))
                 for pos,(cid,name,color) in enumerate(validated):
                     db.execute('INSERT INTO event_categories(id,name,color,position) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,color=excluded.color,position=excluded.position',(cid,name,color,pos))
+                db.execute('UPDATE events SET color=(SELECT c.color FROM event_categories c WHERE c.id=events.category) WHERE EXISTS (SELECT 1 FROM event_categories c WHERE c.id=events.category)')
                 db.execute('INSERT INTO backup_settings(id,frequency,retention_days,weekly_day) VALUES (1,?,?,?) ON CONFLICT(id) DO UPDATE SET frequency=excluded.frequency,retention_days=excluded.retention_days,weekly_day=excluded.weekly_day',(freq,days,weekday))
                 return self.send(200,{'ok':True})
             if path=='/api/settings':
@@ -226,7 +228,7 @@ if __name__=='__main__':
     init()
     server=ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','80'))),Handler)
     BACKUP.start()
-    print('FullCalendar Planner v0.9.7.3 ready',flush=True)
+    print('FullCalendar Planner v0.9.7.5 ready',flush=True)
     try: server.serve_forever()
     finally:
         BACKUP.stop()
