@@ -78,7 +78,7 @@ function dayKind(date) {
 function decorateDay(info) {
   const [kind,label]=dayKind(info.date);
   info.el.classList.add('planner-day-cell');
-  if(kind){info.el.classList.add('planner-colored-day');info.el.dataset.plannerKind=kind;info.el.title=label;}
+  if(kind){info.el.classList.add('planner-colored-day');info.el.dataset.plannerKind=kind;info.el.dataset.plannerOriginalKind=kind;if(kind==='holiday')info.el.dataset.plannerHolidayTitle=label;info.el.title=label;}
   if(info.isToday) info.el.classList.add('planner-today');
   paintDay(info.el);
 }

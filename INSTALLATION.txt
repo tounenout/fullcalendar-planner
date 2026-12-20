@@ -1,27 +1,25 @@
-FullCalendar Planner v0.9.3 - Tests de non-regression (version TECHNIQUE)
+FullCalendar Planner v0.9.6 - Priorites de coloration configurables
 
-AJOUTER UN SEUL FICHIER :
-  tests/test_school_regression.py
+Remplacer les trois fichiers en respectant les chemins :
+  src/main.js
+  src/school-ui.js
+  backend/school_preferences.py
 
-Ne remplacer ni supprimer aucun fichier existant.
-Le workflow GitHub Actions sqlite-check.yml de la v0.9.2 lance deja tous les fichiers tests/test_*.py.
+Aucun fichier supplementaire day-priority-v0.9.6.js ou .test.mjs a ajouter.
+Aucun fichier a supprimer.
 
-VERIFICATION :
-1. Copier le fichier dans le dossier tests/ du depot.
-2. Commit et Push via GitHub Desktop.
-3. Dans GitHub > Actions > SQLite preferences checks, verifier les resultats.
-4. Si un test echoue, lire le nom du test et le message avant toute correction.
+Priorite initiale : jours feries > week-ends > vacances scolaires.
+Dans Parametres > Vacances scolaires > Priorite des couleurs, utiliser les fleches haut/bas.
+La preference est enregistree dans la table settings de SQLite, cle dayPriority.
 
-CONTROLES :
-- Syntaxe Python des trois modules backend.
-- Presence des modules frontend et de leurs points d'entree HTML.
-- Absence de l'ancien import scolaire Zone B.
-- Copie des trois modules backend par Dockerfile.
-- Validite du package.json et presence du script build.
+Verifier :
+- Un week-end en vacances est colore comme un week-end par defaut.
+- Un ferie pendant les vacances est colore comme un ferie par defaut.
+- Deplacer Vacances scolaires en premiere position et verifier le changement.
+- F5 et redemarrage TrueNAS : l'ordre doit rester enregistre.
+- Changer la couleur des week-ends et Enregistrer : la priorite reste respectee.
+- Zones A/B/C et superposition, themes clair/sombre, legendes.
 
-IMPORTANT :
-- Pas de nouvelle fonctionnalite ni de changement de comportement.
-- Aucun changement SQLite sur TrueNAS, CSS, Dockerfile ou application.
-- Pas de release ni redeploiement TrueNAS necessaire pour ce test.
-- Controle statique : n'exerce pas l'application en navigateur et ne prouve pas
-  l'absence de regressions fonctionnelles.
+Avant de deployer : sauvegarder planner.db et conserver l'image precedente.
+Tests effectues : syntaxe Python/JavaScript et persistance SQLite en memoire.
+Compilation Docker et test navigateur reel non effectues.
