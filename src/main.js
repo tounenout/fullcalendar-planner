@@ -285,7 +285,7 @@ async function loadBackupSettings() {
   $('backup-weekday').value = String(data.settings.weekly_day);
   $('backup-retention').value = String(data.settings.retention_days);
   toggleBackupDay();
-  $('backup-status').textContent = data.latest ? `Dernière sauvegarde : ${new Date(data.latest).toLocaleString('fr-FR')} · ${data.count} sauvegarde(s)` : 'Aucune sauvegarde automatique';
+  $('backup-status').textContent = data.latest ? `Dernière sauvegarde : ${new Date(data.latest).toLocaleString('fr-FR')}\n${data.count} sauvegarde(s)` : 'Aucune sauvegarde automatique';
   if(data.last_error) $('backup-error').textContent = data.last_error;
 }
 $('backup-now').addEventListener('click', async () => {
