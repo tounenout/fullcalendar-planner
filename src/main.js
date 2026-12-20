@@ -75,6 +75,14 @@ function dayKind(date) {
   if(date.getDay()===0||date.getDay()===6) return ['weekend','Week-end'];
   return [null,''];
 }
+window.plannerDayFacts = (day) => {
+  const date = new Date(`${day}T12:00:00Z`);
+  const year = date.getUTCFullYear();
+  if (!holidayCache.has(year)) holidayCache.set(year, holidaysForYear(year));
+  return {holiday: holidayCache.get(year).get(day) || null,
+          weekend: date.getUTCDay() === 0 || date.getUTCDay() === 6};
+};
+window.plannerDayPalette = kind => ({color:settings[kind],text:preferredTextColor(settings[kind])});
 function decorateDay(info) {
   const [kind,label]=dayKind(info.date);
   info.el.classList.add('planner-day-cell');
@@ -108,6 +116,7 @@ function refreshAppearance() {
   applyTheme();
   document.querySelectorAll('.planner-day-cell').forEach(paintDay);
   calendarKinds.forEach(kind=>{$(`legend-${kind}`).style.backgroundColor=settings[kind];});
+  window.dispatchEvent(new Event('planner-appearance-changed'));
 }
 function categoryById(id) { return categories.find(c => c.id === id); }
 function defaultCategoryColor(id) { return categoryById(id)?.color || settings.autre; }
