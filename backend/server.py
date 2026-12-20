@@ -1,4 +1,4 @@
-"""FullCalendar Planner 0.7.0 - SQLite API + official school holidays."""
+"""FullCalendar Planner 0.9.7 - SQLite API + official school holidays."""
 import json
 import os
 import re
@@ -13,6 +13,8 @@ from school import init_school, config as school_config, set_config as set_schoo
 import school_preferences as schoolprefs
 from school import periods as school_periods, sync as school_sync, status as school_status
 from school import add_manual, update_manual, ZONES
+from backup_service import BackupService
+BACKUP = BackupService(database=os.environ.get("PLANNER_DB", "/data/planner.db"), directory=os.environ.get("BACKUP_DIR", "/backups"))
 
 DATA_DIR=Path(os.environ.get('DATA_DIR','/data'))
 STATIC_DIR=Path(os.environ.get('STATIC_DIR','/app/dist'))
@@ -77,88 +79,99 @@ class Handler(SimpleHTTPRequestHandler):
     def handle_api(self,method):
         path=urlsplit(self.path).path
         query=parse_qs(urlsplit(self.path).query)
+        if path == '/api/backups':
+            if method == 'GET': return self.send(200, BACKUP.status())
+            if method == 'PUT':
+                data = self.payload()
+                if not isinstance(data, dict): raise ValueError('Objet JSON attendu')
+                if set(data) != {'frequency', 'retention_days', 'weekly_day'}: raise ValueError('Paramètres de sauvegarde invalides')
+                return self.send(200, BACKUP.update_settings(**data))
+            if method == 'POST':
+                return self.send(200, BACKUP.run(force=True))
+            return self.send(405, {'error':'Méthode interdite'})
         with connect() as db:
             if path == '/api/school/preferences':
                 if method == 'GET': return self.send(200,schoolprefs.read(db))
                 if method == 'PUT': return self.send(200,schoolprefs.write(db,self.payload()))
 
-            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'0.7.0'})
+            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'0.9.7'})
             if path=='/api/school/config':
                 if method=='GET':return self.send(200,school_config(db))
                 if method=='PUT':return self.send(200,set_school_config(db,self.payload()))
             if path=='/api/school/status' and method=='GET':return self.send(200,school_status(db))
             if path=='/api/school/periods':
                 if method=='GET':
-                    zone=query.get('zone',[school_config(db)['zone']])[0]
-                    return self.send(200,school_periods(db,zone))
+                  zone=query.get('zone',[school_config(db)['zone']])[0]
+                  return self.send(200,school_periods(db,zone))
                 if method=='POST':return self.send(201,add_manual(db,self.payload()))
             if path.startswith('/api/school/periods/'):
                 ident=path.rsplit('/',1)[1]
                 if method=='PUT':return self.send(200,update_manual(db,ident,self.payload()))
                 if method=='DELETE':
-                    cur=db.execute('DELETE FROM school_periods WHERE id=? AND source=?',(ident,'manual'))
-                    return self.send(200,{'ok':bool(cur.rowcount)}) if cur.rowcount else self.send(404,{'error':'Période manuelle introuvable'})
+                  cur=db.execute('DELETE FROM school_periods WHERE id=? AND source=?',(ident,'manual'))
+                  return self.send(200,{'ok':bool(cur.rowcount)}) if cur.rowcount else self.send(404,{'error':'Période manuelle introuvable'})
             if path=='/api/school/sync' and method=='POST':
                 data=self.payload();zone=data.get('zone') if isinstance(data,dict) else None
                 return self.send(200,school_sync(db,zone))
             if path=='/api/categories':
                 if method=='GET':
-                    rows=db.execute('SELECT c.*,(SELECT COUNT(*) FROM events e WHERE e.category=c.id) AS usage_count FROM event_categories c ORDER BY position,name')
-                    return self.send(200,[dict(x) for x in rows])
+                  rows=db.execute('SELECT c.*,(SELECT COUNT(*) FROM events e WHERE e.category=c.id) AS usage_count FROM event_categories c ORDER BY position,name')
+                  return self.send(200,[dict(x) for x in rows])
                 if method=='POST':
-                    name,color=category_values(self.payload())
-                    if db.execute('SELECT 1 FROM event_categories WHERE name=? COLLATE NOCASE',(name,)).fetchone():return self.send(409,{'error':'Nom déjà utilisé'})
-                    cid='cat_'+uuid.uuid4().hex[:12]
-                    pos=db.execute('SELECT COALESCE(MAX(position),0)+1 FROM event_categories').fetchone()[0]
-                    db.execute('INSERT INTO event_categories VALUES (?,?,?,?)',(cid,name,color,pos))
-                    return self.send(201,{'id':cid,'name':name,'color':color,'position':pos,'usage_count':0})
+                  name,color=category_values(self.payload())
+                  if db.execute('SELECT 1 FROM event_categories WHERE name=? COLLATE NOCASE',(name,)).fetchone():return self.send(409,{'error':'Nom déjà utilisé'})
+                  cid='cat_'+uuid.uuid4().hex[:12]
+                  pos=db.execute('SELECT COALESCE(MAX(position),0)+1 FROM event_categories').fetchone()[0]
+                  db.execute('INSERT INTO event_categories VALUES (?,?,?,?)',(cid,name,color,pos))
+                  return self.send(201,{'id':cid,'name':name,'color':color,'position':pos,'usage_count':0})
             if path.startswith('/api/categories/'):
                 cid=path.rsplit('/',1)[1]
                 if not re.fullmatch(r'[a-z0-9_-]{1,48}',cid):raise ValueError('ID invalide')
                 if not db.execute('SELECT 1 FROM event_categories WHERE id=?',(cid,)).fetchone():return self.send(404,{'error':'Type introuvable'})
                 if method=='PUT':
-                    name,color=category_values(self.payload())
-                    if db.execute('SELECT 1 FROM event_categories WHERE name=? COLLATE NOCASE AND id<>?',(name,cid)).fetchone():return self.send(409,{'error':'Nom déjà utilisé'})
-                    db.execute('UPDATE event_categories SET name=?,color=? WHERE id=?',(name,color,cid))
-                    return self.send(200,{'id':cid,'name':name,'color':color})
+                  name,color=category_values(self.payload())
+                  if db.execute('SELECT 1 FROM event_categories WHERE name=? COLLATE NOCASE AND id<>?',(name,cid)).fetchone():return self.send(409,{'error':'Nom déjà utilisé'})
+                  db.execute('UPDATE event_categories SET name=?,color=? WHERE id=?',(name,color,cid))
+                  return self.send(200,{'id':cid,'name':name,'color':color})
                 if method=='DELETE':
-                    count=db.execute('SELECT COUNT(*) FROM events WHERE category=?',(cid,)).fetchone()[0]
-                    if count:return self.send(409,{'error':f'Type utilisé par {count} bloc(s)'})
-                    if db.execute('SELECT COUNT(*) FROM event_categories').fetchone()[0]<=1:return self.send(409,{'error':'Conserver au moins un type'})
-                    db.execute('DELETE FROM event_categories WHERE id=?',(cid,));return self.send(200,{'ok':True})
+                  count=db.execute('SELECT COUNT(*) FROM events WHERE category=?',(cid,)).fetchone()[0]
+                  if count:return self.send(409,{'error':f'Type utilisé par {count} bloc(s)'})
+                  if db.execute('SELECT COUNT(*) FROM event_categories').fetchone()[0]<=1:return self.send(409,{'error':'Conserver au moins un type'})
+                  db.execute('DELETE FROM event_categories WHERE id=?',(cid,));return self.send(200,{'ok':True})
             if path=='/api/events':
                 if method=='GET':return self.send(200,[dict(x) for x in db.execute('SELECT * FROM events ORDER BY start,id')])
                 if method=='POST':
-                    values=event_values(db,self.payload());eid=str(uuid.uuid4())
-                    db.execute('INSERT INTO events VALUES (?,?,?,?,?,?)',(eid,*values))
-                    return self.send(201,dict(zip(('id','title','start','end','category','color'),(eid,*values))))
+                  values=event_values(db,self.payload());eid=str(uuid.uuid4())
+                  db.execute('INSERT INTO events VALUES (?,?,?,?,?,?)',(eid,*values))
+                  return self.send(201,dict(zip(('id','title','start','end','category','color'),(eid,*values))))
             if path.startswith('/api/events/'):
                 eid=path.rsplit('/',1)[1]
                 try:uuid.UUID(eid)
                 except ValueError:raise ValueError('ID invalide')
                 if method=='PUT':
-                    values=event_values(db,self.payload())
-                    cur=db.execute('UPDATE events SET title=?,start=?,end=?,category=?,color=? WHERE id=?',(*values,eid))
+                  values=event_values(db,self.payload())
+                  cur=db.execute('UPDATE events SET title=?,start=?,end=?,category=?,color=? WHERE id=?',(*values,eid))
                 elif method=='DELETE':cur=db.execute('DELETE FROM events WHERE id=?',(eid,))
                 else:return self.send(405,{'error':'Méthode interdite'})
                 return self.send(200,{'ok':True}) if cur.rowcount else self.send(404,{'error':'Bloc introuvable'})
             if path=='/api/settings':
                 if method=='GET':return self.send(200,{x['key']:json.loads(x['value']) for x in db.execute('SELECT * FROM settings')})
                 if method=='PUT':
-                    data=self.payload()
-                    if not isinstance(data,dict):raise ValueError('Objet attendu')
-                    for key,val in data.items():
-                        if key not in SETTINGS:raise ValueError('Option inconnue')
-                        if key=='theme' and val not in ('light','dark','auto'):raise ValueError('Thème invalide')
-                        if key=='todayBorderWidth' and (type(val)!=int or val not in (1,2,3)):raise ValueError('Épaisseur invalide')
-                        if key not in ('theme','todayBorderWidth') and (not isinstance(val,str) or not HEX.fullmatch(val)):raise ValueError('Couleur invalide')
-                        db.execute('INSERT INTO settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',(key,json.dumps(val)))
-                    return self.send(200,data)
+                  data=self.payload()
+                  if not isinstance(data,dict):raise ValueError('Objet attendu')
+                  for key,val in data.items():
+                      if key not in SETTINGS:raise ValueError('Option inconnue')
+                      if key=='theme' and val not in ('light','dark','auto'):raise ValueError('Thème invalide')
+                      if key=='todayBorderWidth' and (type(val)!=int or val not in (1,2,3)):raise ValueError('Épaisseur invalide')
+                      if key not in ('theme','todayBorderWidth') and (not isinstance(val,str) or not HEX.fullmatch(val)):raise ValueError('Couleur invalide')
+                      db.execute('INSERT INTO settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',(key,json.dumps(val)))
+                  return self.send(200,data)
         return self.send(404,{'error':'Route inconnue'})
     def safe(self,method):
         try:return self.handle_api(method)
         except (ValueError,OverflowError) as err:return self.send(400,{'error':str(err)})
         except (OSError,URLError,UnicodeError) as err:return self.send(502,{'error':'Source scolaire indisponible : '+str(err)[:120]})
+        except RuntimeError as err:return self.send(409,{'error':str(err)})
         except sqlite3.IntegrityError:return self.send(409,{'error':'Conflit de données'})
         except sqlite3.Error as err:
             print('SQLite error',err,flush=True)
@@ -174,5 +187,9 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__=='__main__':
     init()
     server=ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','80'))),Handler)
-    print('FullCalendar Planner v0.7.0 ready',flush=True)
-    server.serve_forever()
+    BACKUP.start()
+    print('FullCalendar Planner v0.9.7 ready',flush=True)
+    try: server.serve_forever()
+    finally:
+        BACKUP.stop()
+        server.server_close()

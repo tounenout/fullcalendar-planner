@@ -303,6 +303,38 @@ function colorInputs(group,keys) {
     row.append(label,picker);container.append(row);
   }
 }
+let backupBusy = false;
+const backupFrequency = $('backup-frequency');
+function toggleBackupDay() { $('backup-weekday-row').hidden = backupFrequency.value !== 'weekly'; }
+backupFrequency.addEventListener('change', toggleBackupDay);
+async function loadBackupSettings() {
+  const data = await api('/api/backups');
+  backupFrequency.value = data.settings.frequency;
+  $('backup-weekday').value = String(data.settings.weekly_day);
+  $('backup-retention').value = String(data.settings.retention_days);
+  toggleBackupDay();
+  $('backup-status').textContent = data.latest ? `Dernière sauvegarde : ${new Date(data.latest).toLocaleString('fr-FR')} · ${data.count} sauvegarde(s)` : 'Aucune sauvegarde automatique';
+  if(data.last_error) $('backup-error').textContent = data.last_error;
+}
+$('backup-save').addEventListener('click', async () => {
+  if(backupBusy) return;
+  const days = Number($('backup-retention').value);
+  if(!Number.isInteger(days) || days < 15 || days > 3650) { $('backup-error').textContent='Conservation : entier de 15 à 3650 jours.'; return; }
+  backupBusy = true; $('backup-error').textContent='';
+  try {
+    await api('/api/backups', 'PUT', {frequency:backupFrequency.value, retention_days:days, weekly_day:Number($('backup-weekday').value)});
+    await loadBackupSettings();
+    $('backup-status').textContent += ' · Paramètres enregistrés ✓';
+  } catch(err) { $('backup-error').textContent=err.message; }
+  finally { backupBusy=false; }
+});
+$('backup-now').addEventListener('click', async () => {
+  if(backupBusy) return;
+  backupBusy=true; $('backup-error').textContent='';
+  try { await api('/api/backups','POST'); await loadBackupSettings(); }
+  catch(err) { $('backup-error').textContent=err.message; }
+  finally { backupBusy=false; }
+});
 $('settings-open').addEventListener('click',async()=>{
   if(!ready||busy||categoryBusy||$('settings-dialog').open)return;
   $('theme-mode').value=settings.theme;

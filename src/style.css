@@ -318,3 +318,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   #settings-dialog .category-create { grid-template-columns: minmax(0,1fr) 56px; }
   #settings-dialog .category-create-spacer { display: none; }
 }
+
+/* V0.9.7 : sauvegardes intégrées */
+#backup-panel .setting-row input[type="number"] { max-width: 120px; }
+#backup-panel .backup-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+#backup-panel [hidden] { display:none !important; }
+#backup-panel #backup-error:empty { display:none; }

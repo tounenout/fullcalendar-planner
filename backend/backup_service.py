@@ -1,0 +1,135 @@
+"""FullCalendar Planner 0.9.7 - moteur de sauvegarde embarquable.
+À instancier UNE fois au démarrage du backend, jamais par requête.
+"""
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from threading import Event, Lock, Thread
+from contextlib import closing
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import time
+import uuid
+
+DEFAULTS = {'frequency': 'daily', 'retention_days': 30, 'weekly_day': 0}
+NAME = re.compile(r'^planner-auto-(\d{8}T\d{6}Z)-[a-f0-9]{8}\.sqlite3$')
+
+class BackupService:
+    def __init__(self, database='/data/planner.db', directory='/backups'):
+        self.database = Path(database)
+        self.directory = Path(directory)
+        self.guard = Lock()
+        self.stop_event = Event()
+        self.worker = None
+        self.last_error = None
+        self.last_success = None
+
+    def _db(self):
+        if not self.database.is_file():
+            raise FileNotFoundError(f'Base introuvable : {self.database}')
+        return sqlite3.connect(f'file:{self.database.resolve().as_posix()}?mode=ro', uri=True, timeout=15)
+
+    def _settings(self):
+        with closing(sqlite3.connect(self.database)) as db:
+            db.execute('CREATE TABLE IF NOT EXISTS backup_settings (id INTEGER PRIMARY KEY CHECK(id=1), frequency TEXT NOT NULL, retention_days INTEGER NOT NULL, weekly_day INTEGER NOT NULL)')
+            db.execute('INSERT OR IGNORE INTO backup_settings VALUES (1, ?, ?, ?)', ('daily', 30, 0))
+            db.commit()
+            row = db.execute('SELECT frequency, retention_days, weekly_day FROM backup_settings WHERE id=1').fetchone()
+        return dict(zip(('frequency', 'retention_days', 'weekly_day'), row))
+
+    def settings(self):
+        return self._settings()
+
+    def update_settings(self, frequency, retention_days, weekly_day=0):
+        if frequency not in ('daily', 'weekly') or type(retention_days) is not int or not 15 <= retention_days <= 3650 or type(weekly_day) is not int or weekly_day not in range(7):
+            raise ValueError('Paramètres invalides : fréquence daily/weekly, conservation 15 à 3650 jours, jour 0 à 6')
+        with closing(sqlite3.connect(self.database)) as db:
+            db.execute('UPDATE backup_settings SET frequency=?, retention_days=?, weekly_day=? WHERE id=1', (frequency, retention_days, weekly_day))
+            db.commit()
+        return self.settings()
+
+    def _backups(self):
+        if not self.directory.is_dir():
+            raise FileNotFoundError(f'Montage /backups absent : {self.directory}')
+        files = []
+        for path in self.directory.iterdir():
+            match = NAME.fullmatch(path.name)
+            if match and path.is_file():
+                stamp = datetime.strptime(match.group(1), '%Y%m%dT%H%M%SZ').replace(tzinfo=timezone.utc)
+                files.append((stamp, path))
+        return sorted(files, reverse=True)
+
+    def status(self):
+        files = self._backups()
+        return {'settings': self.settings(), 'count': len(files), 'latest': files[0][0].isoformat() if files else None,
+                'last_error': self.last_error, 'last_success': self.last_success}
+
+    def run(self, force=False):
+        if not self.guard.acquire(blocking=False):
+            raise RuntimeError('Sauvegarde déjà en cours')
+        try:
+            cfg = self.settings()
+            now = datetime.now(timezone.utc)
+            existing = self._backups()
+            if not force and existing:
+                last = existing[0][0]
+                if cfg['frequency'] == 'daily' and last.date() == now.date():
+                    return {'status': 'skipped', 'reason': 'déjà sauvegardé aujourd’hui'}
+                if cfg['frequency'] == 'weekly':
+                    week_start = (now - timedelta(days=now.weekday())).date()
+                    if last.date() >= week_start or now.weekday() != cfg['weekly_day']:
+                        return {'status': 'skipped', 'reason': 'hors calendrier hebdomadaire'}
+            elif not force and cfg['frequency'] == 'weekly' and now.weekday() != cfg['weekly_day']:
+                return {'status': 'skipped', 'reason': 'hors calendrier hebdomadaire'}
+            name = 'planner-auto-' + now.strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8] + '.sqlite3'
+            final = self.directory / name
+            partial = self.directory / (name + '.partial')
+            try:
+                with closing(self._db()) as src:
+                    with closing(sqlite3.connect(partial)) as dst:
+                        src.backup(dst)
+                with closing(sqlite3.connect(f'file:{partial.resolve().as_posix()}?mode=ro', uri=True)) as verify:
+                    if verify.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                        raise RuntimeError('Sauvegarde non intègre')
+                sha = hashlib.sha256(partial.read_bytes()).hexdigest()
+                os.replace(partial, final)
+                self.last_success = now.isoformat()
+                self.last_error = None
+                # Ne purger qu'après sauvegarde validée, garder la plus récente.
+                backups = self._backups()
+                cutoff = now - timedelta(days=cfg['retention_days'])
+                for stamp, path in backups[1:]:
+                    if stamp < cutoff:
+                        path.unlink()
+                return {'status': 'ok', 'filename': name, 'sha256': sha}
+            finally:
+                if partial.exists():
+                    partial.unlink()
+        except Exception as exc:
+            self.last_error = str(exc)
+            raise
+        finally:
+            self.guard.release()
+
+    def start(self):
+        if self.worker and self.worker.is_alive():
+            return
+        self._settings()
+        self._backups()  # Fail fast si montage absent.
+        self.stop_event.clear()
+        def loop():
+            while not self.stop_event.is_set():
+                try:
+                    self.run()
+                except Exception as exc:
+                    self.last_error = str(exc)
+                self.stop_event.wait(3600)
+        self.worker = Thread(target=loop, name='planner-backup', daemon=True)
+        self.worker.start()
+
+    def stop(self):
+        self.stop_event.set()
+        if self.worker:
+            self.worker.join(timeout=5)
