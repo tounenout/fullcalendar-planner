@@ -297,3 +297,24 @@ button:focus-visible, input:focus-visible, select:focus-visible {
    Ne pas reserver d'espace lorsqu'il n'y a aucune erreur. */
 #settings-dialog #settings-error:empty { display: none; }
 #settings-dialog #settings-error:not(:empty) { margin-block: 0; }
+
+/* V0.9.6.4 : ajout de type sur la même grille que les types existants. */
+#settings-dialog .category-row,
+#settings-dialog .category-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px 76px 76px;
+  gap: 8px;
+  align-items: center;
+}
+#settings-dialog .category-create { margin-top: 14px; }
+#settings-dialog .category-create #category-new-name { min-width: 0; width: 100%; }
+#settings-dialog .category-create #category-new-color,
+#settings-dialog .category-row input[type="color"] { width: 54px; }
+#settings-dialog .category-create #category-add,
+#settings-dialog .category-row button { width: 100%; min-width: 0; padding: 8px 3px; font-size: .82rem; }
+#settings-dialog .category-create-spacer { display: block; }
+@media (max-width: 480px) {
+  #settings-dialog .category-row,
+  #settings-dialog .category-create { grid-template-columns: minmax(0,1fr) 56px; }
+  #settings-dialog .category-create-spacer { display: none; }
+}
