@@ -329,3 +329,61 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 #settings-dialog .category-row { grid-template-columns: minmax(0,1fr) 54px 100px; }
 #settings-dialog .category-row button { width:100%; }
 @media(max-width:480px){#settings-dialog .category-row{grid-template-columns:minmax(0,1fr) 56px;} }
+
+/* V0.9.7.6 : retouche type evenement */
+#settings-dialog #event-colors .category-row,
+#settings-dialog .category-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px 90px;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Supprimer uniquement les traits entre les types existants. */
+#settings-dialog #event-colors .category-row {
+  border-bottom: 0;
+  padding: 5px 0;
+}
+
+/* Conserver un seul trait, entre la liste et l'ajout. */
+#settings-dialog .category-create {
+  border-top: 1px solid var(--border);
+  margin-top: 9px;
+  padding-top: 11px;
+}
+
+#settings-dialog .category-create #category-new-name,
+#settings-dialog #event-colors .category-row input[type="text"] {
+  width: 100%;
+  min-width: 0;
+}
+#settings-dialog .category-create #category-new-color,
+#settings-dialog #event-colors .category-row input[type="color"] {
+  width: 54px;
+}
+#settings-dialog .category-create #category-add,
+#settings-dialog #event-colors .category-row button {
+  width: 100%;
+  min-width: 0;
+}
+/* L'espaceur HTML ne doit pas occuper une colonne. */
+#settings-dialog .category-create-spacer { display: none; }
+
+/* Ne pas reserver une ligne vide pour les messages d'erreur. */
+#settings-dialog #category-error:empty { display: none; }
+#settings-dialog #category-error:not(:empty) { margin: 6px 0 0; }
+
+/* Reduire le vide au bas du panneau, sans toucher aux autres sections. */
+#settings-dialog .settings-section:has(#event-colors) { padding-bottom: 10px; }
+#settings-dialog .settings-section:has(#event-colors) .category-create { margin-bottom: 0; }
+
+/* Sur petits ecrans, conserver les trois colonnes en les comprimant. */
+@media (max-width: 480px) {
+  #settings-dialog #event-colors .category-row,
+  #settings-dialog .category-create {
+    grid-template-columns: minmax(0, 1fr) 48px minmax(72px, 90px);
+    gap: 6px;
+  }
+  #settings-dialog .category-create #category-new-color,
+  #settings-dialog #event-colors .category-row input[type="color"] { width: 48px; }
+}
