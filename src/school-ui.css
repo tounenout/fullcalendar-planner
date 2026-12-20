@@ -18,8 +18,8 @@
 #school-panel .school-preview{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 16px}
 #school-panel .school-preview .multi-school-legend-item{font-size:.82rem}
 
-/* V0.9.6.1 : panneau de priorités indépendant et alignement constant. */
-.priority-panel { margin-bottom: 12px; }
+/* V0.9.6.1 : panneau de priorités et boutons alignés. */
+
 .priority-panel h3 { margin-bottom: 12px; }
 .priority-row { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;padding:7px 0;border-bottom:1px solid var(--border); }
 .priority-row:last-child { border-bottom:0; }

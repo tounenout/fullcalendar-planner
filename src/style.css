@@ -171,6 +171,9 @@ dialog {
 #settings-dialog { width: min(550px, calc(100% - 24px)); }
 dialog::backdrop { background: #080f1bb0; }
 dialog form { display: flex; flex-direction: column; gap: 10px; }
+/* V0.9.6.2 : espacement commun aux panneaux des paramètres. */
+#settings-dialog form { gap: 12px; }
+#settings-dialog .settings-section { margin-block: 0; }
 dialog h2 { margin: 0 0 5px; font-size: 1.4rem; }
 dialog h3 { margin: 0 0 6px; font-size: 1.08rem; }
 dialog label { font-weight: 650; }
