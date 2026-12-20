@@ -64,3 +64,32 @@ Les versions futures sont indicatives. Les priorités de coloration des jours (f
 - Aucun changement prévu aux algorithmes, à SQLite, au CSS ou aux API.
 
 **Note :** les numéros de version internes d'autres fichiers (`package.json`, réponse `/api/health`) ne sont pas modifiés par ce patch, faute de disposer ici de leur dernière version exacte. Ils restent à harmoniser dans un correctif documentaire distinct, sans remplacer des fichiers par des copies anciennes.
+
+# FullCalendar Planner v0.9.2 : premier contrôle automatique SQLite
+
+Ce patch ajoute **uniquement des tests**. Aucun fichier applicatif, CSS, Dockerfile, paramètre ni schéma de base de données n'est modifié.
+
+## Ajouter dans GitHub Desktop
+
+- `tests/test_school_preferences.py`
+- `.github/workflows/sqlite-check.yml`
+
+Conserver tous les fichiers existants. Le workflow utilise la branche `main`, les pull requests et le déclenchement manuel. Il ne publie **aucune** image Docker et n'accède pas au NAS.
+
+## Tests effectués
+
+1. Initialisation et lecture des préférences.
+2. Conservation des zones A+C et de la couleur après fermeture/réouverture de SQLite.
+3. Autorisation et persistance d'une sélection vide (aucune zone).
+4. Refus de valeurs invalides sans altérer les préférences enregistrées.
+
+## Vérification
+
+Après commit et push, aller dans **GitHub → Actions → SQLite preferences checks** et vérifier le résultat. Les tests n'utilisent qu'une base SQLite temporaire sur le runner GitHub.
+
+## Limites
+
+- Ces tests vérifient `backend/school_preferences.py` tel qu'il est dans le dépôt, et ne prétendent pas valider toute l'application ni le NAS.
+- Si le module a changé d'interface depuis la v0.8.x, adapter les tests avant d'interpréter un échec comme une régression.
+- Aucun `package-lock.json` n'est créé : ce chantier nécessite le fichier exact et une résolution npm authentique. Ne pas remplacer `npm install` par `npm ci` avant d'avoir ce fichier. Voir la documentation npm.
+- Pas de tag nécessaire pour essayer ce patch : il ne change pas le comportement de l'application.
