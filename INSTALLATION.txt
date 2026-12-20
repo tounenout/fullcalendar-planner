@@ -1,0 +1,27 @@
+FullCalendar Planner v0.9.3 - Tests de non-regression (version TECHNIQUE)
+
+AJOUTER UN SEUL FICHIER :
+  tests/test_school_regression.py
+
+Ne remplacer ni supprimer aucun fichier existant.
+Le workflow GitHub Actions sqlite-check.yml de la v0.9.2 lance deja tous les fichiers tests/test_*.py.
+
+VERIFICATION :
+1. Copier le fichier dans le dossier tests/ du depot.
+2. Commit et Push via GitHub Desktop.
+3. Dans GitHub > Actions > SQLite preferences checks, verifier les resultats.
+4. Si un test echoue, lire le nom du test et le message avant toute correction.
+
+CONTROLES :
+- Syntaxe Python des trois modules backend.
+- Presence des modules frontend et de leurs points d'entree HTML.
+- Absence de l'ancien import scolaire Zone B.
+- Copie des trois modules backend par Dockerfile.
+- Validite du package.json et presence du script build.
+
+IMPORTANT :
+- Pas de nouvelle fonctionnalite ni de changement de comportement.
+- Aucun changement SQLite sur TrueNAS, CSS, Dockerfile ou application.
+- Pas de release ni redeploiement TrueNAS necessaire pour ce test.
+- Controle statique : n'exerce pas l'application en navigateur et ne prouve pas
+  l'absence de regressions fonctionnelles.
