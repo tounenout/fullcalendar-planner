@@ -185,63 +185,32 @@ function fillCategorySelect() {
 function categoryError(message) {
   $('category-error').textContent = message;
 }
+let draftCategories = [];
 function renderCategories() {
-  const parent = $('event-colors');
-  parent.replaceChildren();
-  for (const category of categories) {
-    const row = document.createElement('div');
-    row.className = 'category-row';
-    const name = document.createElement('input');
-    name.type = 'text'; name.maxLength = 40;
-    name.value = category.name;
-    name.setAttribute('aria-label', 'Nom du type');
-    const color = document.createElement('input');
-    color.type = 'color'; color.value = category.color;
-    color.setAttribute('aria-label', `Couleur de ${category.name}`);
-    const save = document.createElement('button');
-    save.type = 'button'; save.className = 'secondary'; save.textContent = 'Enregistrer';
-    const remove = document.createElement('button');
-    remove.type = 'button'; remove.className = 'secondary'; remove.textContent = 'Supprimer';
-    remove.disabled = category.usage_count > 0 || categories.length <= 1;
-    remove.title = category.usage_count > 0 ? `${category.usage_count} bloc(s) utilisent ce type` : 'Supprimer ce type';
-    save.addEventListener('click', async () => {
-      if (categoryBusy || busy) return;
-      categoryBusy = true; categoryError('');
-      try {
-        await api(`/api/categories/${category.id}`, 'PUT', {name:name.value.trim(),color:color.value});
-        await refreshCategories();
-        status('Type enregistré dans SQLite ✓');
-      } catch(err) { categoryError(err.message); }
-      finally { categoryBusy = false; }
+  const parent=$('event-colors'); parent.replaceChildren();
+  for(const category of draftCategories) {
+    const row=document.createElement('div');row.className='category-row';
+    const name=document.createElement('input');name.type='text';name.maxLength=40;name.value=category.name;name.setAttribute('aria-label','Nom du type');
+    const color=document.createElement('input');color.type='color';color.value=category.color;color.setAttribute('aria-label',`Couleur de ${category.name}`);
+    name.addEventListener('input',()=>{category.name=name.value;});
+    color.addEventListener('input',()=>{category.color=color.value;});
+    const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Supprimer';
+    remove.disabled=category.usage_count>0 || draftCategories.length<=1;
+    remove.title=category.usage_count>0?'Type utilisé par des blocs':'';
+    remove.addEventListener('click',()=>{
+      if(!confirm(`Retirer « ${category.name} » des modifications à enregistrer ?`))return;
+      draftCategories=draftCategories.filter(c=>c.id!==category.id);renderCategories();
     });
-    remove.addEventListener('click', async () => {
-      if (categoryBusy || busy || !confirm(`Supprimer le type « ${category.name} » ?`)) return;
-      categoryBusy = true; categoryError('');
-      try {
-        await api(`/api/categories/${category.id}`, 'DELETE');
-        await refreshCategories();
-        status('Type supprimé ✓');
-      } catch(err) { categoryError(err.message); }
-      finally { categoryBusy = false; }
-    });
-    row.append(name,color,save,remove);
-    parent.append(row);
+    row.append(name,color,remove);parent.append(row);
   }
 }
-$('category-add').addEventListener('click', async () => {
-  if (categoryBusy || busy) return;
-  const name = $('category-new-name').value.trim();
-  const color = $('category-new-color').value;
-  categoryBusy = true; categoryError('');
-  try {
-    await api('/api/categories','POST',{name,color});
-    $('category-new-name').value = '';
-    await refreshCategories();
-    status('Nouveau type enregistré ✓');
-  } catch(err) { categoryError(err.message); }
-  finally { categoryBusy = false; }
+$('category-add').addEventListener('click',()=>{
+  const name=$('category-new-name').value.trim();const color=$('category-new-color').value;
+  if(!name || name.length>40){categoryError('Nom de type invalide');return;}
+  if(draftCategories.some(c=>c.name.trim().toLocaleLowerCase('fr')===name.toLocaleLowerCase('fr'))){categoryError('Nom déjà utilisé');return;}
+  draftCategories.push({id:'cat_'+crypto.randomUUID().replaceAll('-','').slice(0,12),name,color,usage_count:0});
+  $('category-new-name').value='';categoryError('');renderCategories();
 });
-
 calendar=new Calendar($('calendar'),{
   plugins:[multiMonthPlugin,interactionPlugin,classicThemePlugin],
   initialView:'multiMonthYear',locale:frLocale,firstDay:1,
@@ -316,18 +285,6 @@ async function loadBackupSettings() {
   $('backup-status').textContent = data.latest ? `Dernière sauvegarde : ${new Date(data.latest).toLocaleString('fr-FR')} · ${data.count} sauvegarde(s)` : 'Aucune sauvegarde automatique';
   if(data.last_error) $('backup-error').textContent = data.last_error;
 }
-$('backup-save').addEventListener('click', async () => {
-  if(backupBusy) return;
-  const days = Number($('backup-retention').value);
-  if(!Number.isInteger(days) || days < 15 || days > 3650) { $('backup-error').textContent='Conservation : entier de 15 à 3650 jours.'; return; }
-  backupBusy = true; $('backup-error').textContent='';
-  try {
-    await api('/api/backups', 'PUT', {frequency:backupFrequency.value, retention_days:days, weekly_day:Number($('backup-weekday').value)});
-    await loadBackupSettings();
-    $('backup-status').textContent += ' · Paramètres enregistrés ✓';
-  } catch(err) { $('backup-error').textContent=err.message; }
-  finally { backupBusy=false; }
-});
 $('backup-now').addEventListener('click', async () => {
   if(backupBusy) return;
   backupBusy=true; $('backup-error').textContent='';
@@ -346,8 +303,9 @@ $('settings-open').addEventListener('click',async()=>{
   try {
     // Relecture systématique de SQLite à chaque ouverture, sans F5.
     await refreshCategories();
-	renderCategories();
-	await loadBackupSettings();
+    draftCategories=categories.map(c=>({...c}));
+    renderCategories();
+    await loadBackupSettings();
     $('settings-dialog').showModal();
   } catch(err) {
     status(`Impossible d'actualiser les types : ${err.message}`,true);
@@ -361,12 +319,21 @@ $('settings-reset').addEventListener('click',()=>{
   $('today-border-width').value=String(defaults.todayBorderWidth);
 });
 $('settings-form').addEventListener('submit',async event=>{
-  event.preventDefault();if(busy||!ready)return;
+  event.preventDefault();if(busy||backupBusy||!ready)return;
   const value={theme:$('theme-mode').value,todayBorderColor:$('today-border-color').value,todayBorderWidth:Number($('today-border-width').value)};
   for(const kind of calendarKinds)value[kind]=$(`settings-${kind}`).value;
-  busy=true;
-  try {await api('/api/settings','PUT',value);settings={...settings,...value};refreshAppearance();$('settings-dialog').close();status('Paramètres enregistrés ✓');}
-  catch(err){$('settings-error').textContent=err.message;}
+  const rawDays=$('backup-retention').value.trim();const days=Number(rawDays);
+  if(!rawDays||!Number.isInteger(days)||days<15||days>3650){$('settings-error').textContent='Conservation : 15 à 3650 jours.';return;}
+  const rows=draftCategories.map(c=>({id:c.id,name:c.name.trim(),color:c.color}));
+  if(rows.some(c=>!c.name||c.name.length>40)){categoryError('Nom de type invalide');return;}
+  const names=rows.map(c=>c.name.toLocaleLowerCase('fr'));
+  if(new Set(names).size!==names.length){categoryError('Deux types portent le même nom');return;}
+  busy=true;$('settings-error').textContent='';
+  try {
+    await api('/api/settings/all','PUT',{settings:value,categories:rows,backup:{frequency:backupFrequency.value,retention_days:days,weekly_day:Number($('backup-weekday').value)}});
+    settings={...settings,...value};refreshAppearance();await refreshCategories();
+    $('settings-dialog').close();status('Tous les paramètres enregistrés ✓');
+  } catch(err){$('settings-error').textContent=err.message;}
   finally{busy=false;}
 });
 async function startup() {

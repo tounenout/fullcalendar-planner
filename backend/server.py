@@ -1,4 +1,4 @@
-"""FullCalendar Planner 0.9.7 - SQLite API + official school holidays."""
+"""FullCalendar Planner 0.9.7.3 - SQLite API + official school holidays."""
 import json
 import os
 import re
@@ -94,7 +94,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if method == 'GET': return self.send(200,schoolprefs.read(db))
                 if method == 'PUT': return self.send(200,schoolprefs.write(db,self.payload()))
 
-            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'0.9.7'})
+            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'0.9.7.3'})
             if path=='/api/school/config':
                 if method=='GET':return self.send(200,school_config(db))
                 if method=='PUT':return self.send(200,set_school_config(db,self.payload()))
@@ -154,6 +154,44 @@ class Handler(SimpleHTTPRequestHandler):
                 elif method=='DELETE':cur=db.execute('DELETE FROM events WHERE id=?',(eid,))
                 else:return self.send(405,{'error':'Méthode interdite'})
                 return self.send(200,{'ok':True}) if cur.rowcount else self.send(404,{'error':'Bloc introuvable'})
+            if path == '/api/settings/all' and method == 'PUT':
+                data=self.payload()
+                if not isinstance(data,dict) or set(data)!={'settings','categories','backup'}:raise ValueError('Paramètres incomplets')
+                opts,cats,bkp=data['settings'],data['categories'],data['backup']
+                if not isinstance(opts,dict) or not isinstance(cats,list) or not isinstance(bkp,dict):raise ValueError('Format invalide')
+                if set(bkp)!={'frequency','retention_days','weekly_day'}:raise ValueError('Sauvegarde invalide')
+                freq,days,weekday=(bkp[x] for x in ('frequency','retention_days','weekly_day'))
+                if freq not in ('daily','weekly') or type(days)!=int or not 15<=days<=3650 or type(weekday)!=int or weekday not in range(7):raise ValueError('Conservation ou fréquence invalide')
+                if not cats or len(cats)>100:raise ValueError('Nombre de types invalide')
+                existing={r['id']:r for r in db.execute('SELECT * FROM event_categories')}
+                incoming=set();names=set();validated=[]
+                for cat in cats:
+                    if not isinstance(cat,dict) or set(cat)!={'id','name','color'}:raise ValueError('Type invalide')
+                    cid=cat['id']; name,color=category_values(cat)
+                    if not isinstance(cid,str) or not re.fullmatch(r'[a-z0-9_-]{1,48}',cid):raise ValueError('Identifiant de type invalide')
+                    if cid in incoming or name.casefold() in names:raise ValueError('Type en doublon')
+                    incoming.add(cid);names.add(name.casefold());validated.append((cid,name,color))
+                removed=set(existing)-incoming
+                for cid in removed:
+                    if db.execute('SELECT 1 FROM events WHERE category=? LIMIT 1',(cid,)).fetchone():raise ValueError('Type utilisé par des blocs : '+existing[cid]['name'])
+                if set(opts)!={'theme','todayBorderColor','todayBorderWidth','weekend','holiday'}:raise ValueError('Options invalides')
+                for key,val in opts.items():
+                    if key=='theme':
+                        if val not in ('light','dark','auto'):raise ValueError('Thème invalide')
+                    elif key=='todayBorderWidth':
+                        if type(val)!=int or val not in (1,2,3):raise ValueError('Épaisseur invalide')
+                    elif not isinstance(val,str) or not HEX.fullmatch(val):raise ValueError('Couleur invalide')
+                # Validation terminée : les écritures suivantes sont atomiques dans la même connexion SQLite.
+                db.execute('CREATE TABLE IF NOT EXISTS backup_settings (id INTEGER PRIMARY KEY CHECK(id=1), frequency TEXT NOT NULL, retention_days INTEGER NOT NULL, weekly_day INTEGER NOT NULL)')
+                for key,val in opts.items():
+                    db.execute('INSERT INTO settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',(key,json.dumps(val)))
+                for cid in removed:db.execute('DELETE FROM event_categories WHERE id=?',(cid,))
+                # Éviter les collisions temporaires lors d'un échange de noms.
+                for cid in incoming & set(existing):db.execute('UPDATE event_categories SET name=? WHERE id=?',('__tmp_'+uuid.uuid4().hex,cid))
+                for pos,(cid,name,color) in enumerate(validated):
+                    db.execute('INSERT INTO event_categories(id,name,color,position) VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,color=excluded.color,position=excluded.position',(cid,name,color,pos))
+                db.execute('INSERT INTO backup_settings(id,frequency,retention_days,weekly_day) VALUES (1,?,?,?) ON CONFLICT(id) DO UPDATE SET frequency=excluded.frequency,retention_days=excluded.retention_days,weekly_day=excluded.weekly_day',(freq,days,weekday))
+                return self.send(200,{'ok':True})
             if path=='/api/settings':
                 if method=='GET':return self.send(200,{x['key']:json.loads(x['value']) for x in db.execute('SELECT * FROM settings')})
                 if method=='PUT':
@@ -188,7 +226,7 @@ if __name__=='__main__':
     init()
     server=ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','80'))),Handler)
     BACKUP.start()
-    print('FullCalendar Planner v0.9.7 ready',flush=True)
+    print('FullCalendar Planner v0.9.7.3 ready',flush=True)
     try: server.serve_forever()
     finally:
         BACKUP.stop()

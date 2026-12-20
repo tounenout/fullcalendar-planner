@@ -324,3 +324,8 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 #backup-panel .backup-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 #backup-panel [hidden] { display:none !important; }
 #backup-panel #backup-error:empty { display:none; }
+
+/* V0.9.7.3 : enregistrement unique */
+#settings-dialog .category-row { grid-template-columns: minmax(0,1fr) 54px 100px; }
+#settings-dialog .category-row button { width:100%; }
+@media(max-width:480px){#settings-dialog .category-row{grid-template-columns:minmax(0,1fr) 56px;} }
