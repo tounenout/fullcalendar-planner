@@ -30,6 +30,8 @@ class BackupService:
         return sqlite3.connect(f'file:{self.database.resolve().as_posix()}?mode=ro', uri=True, timeout=15)
 
     def _settings(self):
+        if not self.database.is_file():
+            raise FileNotFoundError(f"Base introuvable : {self.database}")
         with closing(sqlite3.connect(self.database)) as db:
             db.execute('CREATE TABLE IF NOT EXISTS backup_settings (id INTEGER PRIMARY KEY CHECK(id=1), frequency TEXT NOT NULL, retention_days INTEGER NOT NULL, weekly_day INTEGER NOT NULL)')
             db.execute('INSERT OR IGNORE INTO backup_settings VALUES (1, ?, ?, ?)', ('daily', 30, 0))
