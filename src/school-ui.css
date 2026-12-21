@@ -44,3 +44,45 @@
 #school-panel .school-add > label:nth-child(4) { grid-column: 2; grid-row: 2; }
 #school-panel .school-add > #school-add { grid-column: 3; grid-row: 2; align-self: end; white-space: nowrap; }
 #school-panel .school-add input[type="date"] { width: 100%; min-width: 0; }
+
+/* V0.9.7.6 : lisibilite du panneau Vacances scolaires */
+#school-panel .school-zones-title {
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+#school-panel #school-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin: 8px 0 14px;
+}
+#school-panel #school-checks label {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+#school-panel #school-checks input[type="checkbox"],
+#school-panel #school-auto {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: var(--primary);
+}
+#school-panel label[for="school-auto"] {
+  white-space: nowrap;
+  font-size: clamp(.79rem, 2.5vw, 1rem);
+}
+#school-panel .setting-row:has(#school-auto) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

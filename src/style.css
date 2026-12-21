@@ -455,3 +455,39 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   #settings-dialog .today-border-controls #today-border-width { width: 80px; }
   #settings-dialog .today-border-controls #today-border-color { width: 48px; flex-basis: 48px; }
 }
+
+/* V0.9.7.9 - Systeme : colonne de commandes de largeur identique */
+#settings-dialog .settings-section:has(#theme-mode) .setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 188px;
+  gap: 12px;
+  align-items: center;
+}
+#settings-dialog .settings-section:has(#theme-mode) #theme-mode {
+  width: 188px;
+  max-width: 100%;
+  justify-self: end;
+}
+#settings-dialog .settings-section:has(#theme-mode) .today-border-controls {
+  width: 188px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px;
+  gap: 8px;
+  justify-self: end;
+}
+#settings-dialog .settings-section:has(#theme-mode) .today-border-controls #today-border-width {
+  width: 100%;
+  min-width: 0;
+}
+#settings-dialog .settings-section:has(#theme-mode) .today-border-controls #today-border-color {
+  width: 54px;
+  height: 40px;
+}
+@media(max-width:390px) {
+  #settings-dialog .settings-section:has(#theme-mode) .setting-row {
+    grid-template-columns: minmax(0, 1fr) minmax(130px, 50%);
+    gap: 8px;
+  }
+  #settings-dialog .settings-section:has(#theme-mode) .today-border-controls,
+  #settings-dialog .settings-section:has(#theme-mode) #theme-mode {width:100%;}
+}
