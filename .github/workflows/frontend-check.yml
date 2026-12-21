@@ -6,9 +6,9 @@ jobs:
   Frontend-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Verify frontend syntax and assets
         run: node --test tests/frontend-smoke.test.mjs
