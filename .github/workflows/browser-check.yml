@@ -5,6 +5,8 @@ on:
 jobs:
   browser-smoke:
     runs-on: ubuntu-latest
+    env:
+      DATA_DIR: ${{ runner.temp }}/planner-data
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -17,6 +19,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock @playwright/test
           npx playwright install --with-deps chromium
+      - name: Preparer le dossier SQLite temporaire
+        run: mkdir -p "$DATA_DIR"
       - name: Demarrer le serveur applicatif
         run: |
           PORT=18765 python backend/server.py > /tmp/planner-server.log 2>&1 &
