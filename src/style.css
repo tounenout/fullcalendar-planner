@@ -243,12 +243,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 
 /* Cases hors mois : sélection par rôle et état ARIA plutôt que classes générées.
    Les cellules désactivées restent foncées et leur grille est harmonisée. */
-:root[data-theme="dark"] #calendar [role="cell"][aria-disabled="true"] {
-  background-color: #111827 !important;
-  border-color: #45494f !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
+
 
 /* V0.5.10 : une teinte unique, gris anthracite neutre, pour la grille.
    Cible les cellules de FullCalendar v7 via leur role accessible.

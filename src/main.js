@@ -14,9 +14,7 @@ const $ = id => document.getElementById(id);
 const baseColors = { conges:'#267d55', rtt:'#2563eb', vacances:'#ba5b16', autre:'#8256c5', weekend:'#e9eff7', holiday:'#ffe4e7' };
 const labels = { conges:'Congés', rtt:'RTT', vacances:'Vacances personnelles', autre:'Autre', weekend:'Week-ends', holiday:'Jours fériés' };
 const calendarKinds = ['weekend','holiday'];
-let eventKinds = ['conges','rtt','vacances','autre'];
 let categories = [];
-let categoryBusy = false;
 const defaults = { ...baseColors, theme:'light', todayBorderColor:'#3b82f6', todayBorderWidth:2 };
 const settingsKey = 'fullcalendar-planner-colors-v1';
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
@@ -165,7 +163,6 @@ function openEdit(ev) {
 // Types persistants SQLite : aucune liste codée en dur dans l'interface.
 async function refreshCategories() {
   categories = await api('/api/categories');
-  eventKinds = categories.map(c => c.id);
   fillCategorySelect();
   if ($('settings-dialog').open) renderCategories();
 }
@@ -296,7 +293,7 @@ $('backup-now').addEventListener('click', async () => {
   finally { backupBusy=false; }
 });
 $('settings-open').addEventListener('click',async()=>{
-  if(!ready||busy||categoryBusy||$('settings-dialog').open)return;
+  if(!ready||busy||$('settings-dialog').open)return;
   $('theme-mode').value=settings.theme;
   $('today-border-color').value=settings.todayBorderColor;
   $('today-border-width').value=String(settings.todayBorderWidth);

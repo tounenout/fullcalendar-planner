@@ -10,10 +10,8 @@ import json
 import os
 import re
 import sqlite3
-import time
 import uuid
 
-DEFAULTS = {'frequency': 'daily', 'retention_days': 30, 'weekly_day': 0}
 NAME = re.compile(r'^planner-auto-(\d{8}T\d{6}Z)-[a-f0-9]{8}\.sqlite3$')
 
 class BackupService:

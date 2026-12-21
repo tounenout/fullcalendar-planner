@@ -2,8 +2,7 @@
 import hashlib
 import json
 import re
-import sqlite3
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from urllib.request import Request, urlopen
 
 ZONES = ('A', 'B', 'C')
