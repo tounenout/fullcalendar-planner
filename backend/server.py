@@ -4,6 +4,7 @@ import os
 import re
 import sqlite3
 import uuid
+from threading import RLock
 from datetime import date
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -63,6 +64,7 @@ def category_values(data):
     if not isinstance(color,str) or not HEX.fullmatch(color):raise ValueError('Couleur invalide')
     return name.strip(),color.lower()
 
+RESTORE_LOCK = RLock()
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(STATIC_DIR),**kwargs)
     def send(self,code,obj):
@@ -89,12 +91,30 @@ class Handler(SimpleHTTPRequestHandler):
             if method == 'POST':
                 return self.send(200, BACKUP.run(force=True))
             return self.send(405, {'error':'Méthode interdite'})
+        if path == '/api/backups/files' and method == 'GET':
+            return self.send(200, BACKUP.list_files())
+        if path == '/api/backups/restore' and method == 'POST':
+            data = self.payload()
+            if not isinstance(data,dict) or set(data) != {'name'} or not isinstance(data['name'],str):
+                raise ValueError('Nom de sauvegarde invalide')
+            with RESTORE_LOCK:
+                return self.send(200, BACKUP.restore(name=data['name']))
+        if path == '/api/backups/import' and method == 'POST':
+            try: length = int(self.headers.get('Content-Length','-1'))
+            except ValueError: raise ValueError('Taille invalide')
+            if not 0 < length <= 20 * 1024 * 1024: raise ValueError('Fichier supérieur à 20 Mo ou vide')
+            if self.headers.get('Content-Type','') != 'application/octet-stream':
+                raise ValueError('Type de fichier invalide')
+            content = self.rfile.read(length)
+            if len(content) != length: raise ValueError('Fichier incomplet')
+            with RESTORE_LOCK:
+                return self.send(200, BACKUP.restore(uploaded=content))
         with connect() as db:
             if path == '/api/school/preferences':
                 if method == 'GET': return self.send(200,schoolprefs.read(db))
                 if method == 'PUT': return self.send(200,schoolprefs.write(db,self.payload()))
 
-            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'0.9.7.5'})
+            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'0.9.9.2'})
             if path=='/api/school/config':
                 if method=='GET':return self.send(200,school_config(db))
                 if method=='PUT':return self.send(200,set_school_config(db,self.payload()))
@@ -208,7 +228,9 @@ class Handler(SimpleHTTPRequestHandler):
                   return self.send(200,data)
         return self.send(404,{'error':'Route inconnue'})
     def safe(self,method):
-        try:return self.handle_api(method)
+        try:
+            with RESTORE_LOCK:
+                return self.handle_api(method)
         except (ValueError,OverflowError) as err:return self.send(400,{'error':str(err)})
         except (OSError,URLError,UnicodeError) as err:return self.send(502,{'error':'Source scolaire indisponible : '+str(err)[:120]})
         except RuntimeError as err:return self.send(409,{'error':str(err)})

@@ -113,6 +113,55 @@ class BackupService:
         finally:
             self.guard.release()
 
+
+    def list_files(self):
+        return [{'name': path.name, 'date': stamp.isoformat(), 'size': path.stat().st_size} for stamp,path in self._backups()]
+
+    def restore(self, name=None, uploaded=None):
+        if not self.guard.acquire(blocking=False):
+            raise RuntimeError('Une opération de sauvegarde est déjà en cours')
+        import tempfile
+        temporary = None
+        try:
+            if (name is None) == (uploaded is None):
+                raise ValueError('Choisir une sauvegarde ou un fichier importé')
+            if name is not None:
+                matches = {path.name:path for _,path in self._backups()}
+                if name not in matches: raise ValueError('Sauvegarde introuvable')
+                source = matches[name]
+            else:
+                if not uploaded or len(uploaded) > 20 * 1024 * 1024:
+                    raise ValueError('Fichier vide ou supérieur à 20 Mo')
+                with tempfile.NamedTemporaryFile(dir=self.directory, suffix='.sqlite3', delete=False) as f:
+                    f.write(uploaded)
+                    temporary = Path(f.name)
+                source = temporary
+            with closing(sqlite3.connect(f'file:{source.resolve().as_posix()}?mode=ro', uri=True)) as src:
+                if src.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                    raise ValueError('Base SQLite corrompue')
+                tables = {r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                if not {'events','settings','event_categories','school_periods','backup_settings'}.issubset(tables):
+                    raise ValueError('Ce fichier ne correspond pas à une sauvegarde du planificateur')
+                # Copie de secours avant toute écriture sur la base active.
+                now = datetime.now(timezone.utc)
+                safety = self.directory / ('planner-before-restore-' + now.strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8] + '.sqlite3')
+                with closing(self._db()) as active, closing(sqlite3.connect(safety)) as backup:
+                    active.backup(backup)
+                with closing(sqlite3.connect(safety)) as check:
+                    if check.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                        safety.unlink(missing_ok=True)
+                        raise RuntimeError('Sauvegarde de sécurité invalide, restauration annulée')
+                try:
+                    with closing(sqlite3.connect(self.database, timeout=30)) as dest:
+                        src.backup(dest)
+                except Exception:
+                    with closing(sqlite3.connect(safety)) as previous, closing(sqlite3.connect(self.database, timeout=30)) as dest:
+                        previous.backup(dest)
+                    raise
+            return {'ok':True, 'safety_backup':safety.name, 'message':'Restauration effectuée'}
+        finally:
+            if temporary: temporary.unlink(missing_ok=True)
+            self.guard.release()
     def start(self):
         if self.worker and self.worker.is_alive():
             return

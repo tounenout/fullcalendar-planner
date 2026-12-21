@@ -285,6 +285,39 @@ async function loadBackupSettings() {
   $('backup-status').textContent = data.latest ? `Dernière sauvegarde : ${new Date(data.latest).toLocaleString('fr-FR')}\n${data.count} sauvegarde(s)` : 'Aucune sauvegarde automatique';
   if(data.last_error) $('backup-error').textContent = data.last_error;
 }
+async function loadBackupFiles(){
+  const host=$('backup-files');host.replaceChildren();
+  const files=await api('/api/backups/files');
+  if(!files.length){host.textContent='Aucune sauvegarde disponible.';return;}
+  for(const file of files){
+    const row=document.createElement('div');row.className='setting-row';
+    const label=document.createElement('span');
+    label.textContent=`${new Date(file.date).toLocaleString('fr-FR')} (${Math.ceil(file.size/1024)} Ko)`;
+    const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Restaurer';
+    button.addEventListener('click',()=>performRestore(file.name));row.append(label,button);host.append(row);
+  }
+}
+async function finishRestore(work){
+  if(backupBusy||busy)return;
+  if(!confirm('Cette opération remplace les événements, périodes et paramètres actuels. Une sauvegarde de sécurité sera créée. Confirmer ?'))return;
+  backupBusy=true;$('backup-error').textContent='';
+  try{
+    const result=await work();
+    alert(`Restauration réussie. Copie de sécurité : ${result.safety_backup}. La page va être rechargée.`);
+    location.reload();
+  }catch(err){$('backup-error').textContent=`Restauration annulée : ${err.message}`;}
+  finally{backupBusy=false;}
+}
+function performRestore(name){return finishRestore(()=>api('/api/backups/restore','POST',{name}));}
+$('backup-import-go').addEventListener('click',()=>{
+  const file=$('backup-import').files?.[0];
+  if(!file){$('backup-error').textContent='Sélectionne un fichier SQLite.';return;}
+  if(file.size>20*1024*1024){$('backup-error').textContent='Fichier supérieur à 20 Mo.';return;}
+  finishRestore(async()=>{
+    const response=await fetch('/api/backups/import',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file});
+    const data=await response.json();if(!response.ok)throw Error(data.error||'Import impossible');return data;
+  });
+});
 $('backup-now').addEventListener('click', async () => {
   if(backupBusy) return;
   backupBusy=true; $('backup-error').textContent='';
@@ -306,6 +339,7 @@ $('settings-open').addEventListener('click',async()=>{
     draftCategories=categories.map(c=>({...c}));
     renderCategories();
     await loadBackupSettings();
+    await loadBackupFiles();
     $('settings-dialog').showModal();
   } catch(err) {
     status(`Impossible d'actualiser les types : ${err.message}`,true);
