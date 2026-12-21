@@ -86,3 +86,10 @@
   justify-content: space-between;
   gap: 8px;
 }
+
+/* V0.9.9 : actions compactes et alignement a droite */
+#school-panel #school-manual-list .school-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+#school-panel #school-manual-list .school-row > span:first-child{min-width:0;overflow-wrap:anywhere;flex:none}
+#school-panel #school-manual-list .school-manual-actions{display:flex;flex:none;gap:5px;justify-content:flex-end;align-items:center}
+#school-panel #school-manual-list .school-icon-button{width:34px;height:34px;min-width:34px;padding:0;display:grid;place-items:center}
+#school-panel #school-manual-list .school-icon-button svg{display:block}

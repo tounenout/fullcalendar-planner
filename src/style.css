@@ -486,3 +486,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   #settings-dialog .settings-section:has(#theme-mode) .today-border-controls,
   #settings-dialog .settings-section:has(#theme-mode) #theme-mode {width:100%;}
 }
+/* V0.9.9 : bouton SQLite identique au bouton de synchronisation */
+#settings-dialog #backup-panel .backup-actions{justify-content:flex-start}
+#settings-dialog #backup-panel #backup-now{width:auto;max-width:100%;min-height:0}

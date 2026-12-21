@@ -2,7 +2,7 @@ services:
   fullcalendar-planner:
     environment:
       DATA_DIR: /data
-    image: ghcr.io/tounenout/fullcalendar-planner:v0.9.9
+    image: ghcr.io/tounenout/fullcalendar-planner:v0.9.9.1
     ports:
       - '31000:80'
     pull_policy: always

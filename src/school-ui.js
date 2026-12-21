@@ -94,6 +94,21 @@ async function persist(){preferences=await api('/api/school/preferences','PUT',p
     date.setUTCDate(date.getUTCDate()+1);
     return date.toISOString().slice(0,10);
   }
+  function frDate(iso){return /^\d{4}-\d{2}-\d{2}$/.test(iso||'')?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`:iso;}
+  function parseFrDate(value){
+    const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec((value||'').trim());
+    if(!m)throw Error('Date attendue au format jj/mm/aaaa');
+    const iso=`${m[3]}-${m[2]}-${m[1]}`;
+    const d=new Date(`${iso}T12:00:00Z`);
+    if(Number.isNaN(d.getTime())||d.toISOString().slice(0,10)!==iso)throw Error('Date invalide');
+    return iso;
+  }
+  function iconButton(label,path){
+    const button=document.createElement('button');button.type='button';button.className='secondary school-icon-button';
+    button.title=label;button.setAttribute('aria-label',label);
+    button.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+    return button;
+  }
 async function run(fn){if(busy)return;busy=true;try{await fn();message('Enregistré ✓');}catch(err){message(err.message,true);}finally{busy=false;}}
   function renderPeriods(){
     const host=$('school-periods');if(!host)return;
@@ -105,20 +120,21 @@ async function run(fn){if(busy)return;busy=true;try{await fn();message('Enregist
     if(!manual.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Aucune période ajoutée manuellement.';manualHost.append(empty);}
     for(const p of manual){
       const row=document.createElement('div');row.className='school-row';
-      const text=document.createElement('span');text.textContent=`Zone ${p.zone} · ${p.label} : ${p.start} → ${inclusiveEnd(p.end)}`;
+      const text=document.createElement('span');text.textContent=`Zone ${p.zone} · ${p.label} : ${frDate(p.start)} → ${frDate(inclusiveEnd(p.end))}`;
       const actions=document.createElement('span');actions.className='school-manual-actions';
-      const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Modifier';
+      const edit=iconButton('Modifier la période', '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/>');
       edit.addEventListener('click',()=>{
         const label=prompt('Nom de la période',p.label);if(label===null)return;
-        const start=prompt('Début AAAA-MM-JJ',p.start);if(start===null)return;
-        const end=prompt('Fin incluse AAAA-MM-JJ',inclusiveEnd(p.end));if(end===null)return;
+        const start=prompt('Début (jj/mm/aaaa)',frDate(p.start));if(start===null)return;
+        const end=prompt('Fin incluse (jj/mm/aaaa)',frDate(inclusiveEnd(p.end)));if(end===null)return;
         run(async()=>{
-          if(!label.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<start)throw Error('Nom ou dates invalides');
-          await api(`/api/school/periods/${encodeURIComponent(p.id)}`,'PUT',{label:label.trim(),start,end:exclusiveEnd(end),zone:p.zone});
+          const startIso=parseFrDate(start),endIso=parseFrDate(end);
+          if(!label.trim()||endIso<startIso)throw Error('Nom ou dates invalides');
+          await api(`/api/school/periods/${encodeURIComponent(p.id)}`,'PUT',{label:label.trim(),start:startIso,end:exclusiveEnd(endIso),zone:p.zone});
           await load();
         });
       });
-      const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Supprimer';
+      const remove=iconButton('Supprimer la période', '<path d="M3 6h18M8 6V4h8v2M5 6l1 14h12l1-14M10 10v7M14 10v7"/>');
       remove.addEventListener('click',()=>{
         if(!confirm(`Supprimer définitivement « ${p.label} » (zone ${p.zone}) ?`))return;
         run(async()=>{await api(`/api/school/periods/${encodeURIComponent(p.id)}`,'DELETE');await load();});
@@ -128,7 +144,7 @@ async function run(fn){if(busy)return;busy=true;try{await fn();message('Enregist
     const official=all.filter(p=>p.source!=='manual'&&preferences.zones.includes(p.zone)&&p.end>=new Date().toISOString().slice(0,10)).slice(0,50);
     const officialTitle=document.createElement('h5');officialTitle.textContent='Périodes officielles à venir';host.append(officialTitle);
     if(!official.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Aucune période officielle à afficher.';host.append(empty);}
-    for(const p of official){const row=document.createElement('div');row.className='school-row';row.textContent=`Zone ${p.zone} · ${p.label} : ${p.start} → ${inclusiveEnd(p.end)}`;host.append(row);}
+    for(const p of official){const row=document.createElement('div');row.className='school-row';row.textContent=`Zone ${p.zone} · ${p.label} : ${frDate(p.start)} → ${frDate(inclusiveEnd(p.end))}`;host.append(row);}
   }
 function renderPriority(){
   const host=$('school-priority');if(!host)return;
