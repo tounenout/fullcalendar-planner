@@ -23,20 +23,26 @@ jobs:
           sudo mount --bind "$RUNNER_TEMP/planner-backups" /backups
           sudo chown "$(id -u):$(id -g)" /backups
           mountpoint -q /backups
-          test -w /data
-          test -w /backups
       - name: Installer Playwright
         run: |
           npm install --no-save --no-package-lock @playwright/test
           npx playwright install --with-deps chromium
-      - name: Demarrer le serveur applicatif
+      - name: Demarrer le backend
         run: |
           PORT=18765 python backend/server.py > /tmp/planner-server.log 2>&1 &
           for i in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:18765/api/settings > /dev/null; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:18765/api/settings > /dev/null; then break; fi
             sleep 1
           done
-          cat /tmp/planner-server.log
+          curl --fail --silent http://127.0.0.1:18765/api/settings > /dev/null || { cat /tmp/planner-server.log; exit 1; }
+      - name: Demarrer le frontend de test avec relais API
+        run: |
+          python tests/ci_frontend_server.py > /tmp/planner-frontend.log 2>&1 &
+          for i in $(seq 1 15); do
+            if curl --fail --silent http://127.0.0.1:18766/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/planner-frontend.log
           exit 1
       - name: Tests dans Chromium
         run: npx playwright test tests/browser-smoke.spec.mjs --browser chromium --workers 1
