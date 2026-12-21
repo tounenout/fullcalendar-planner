@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  school-preferences:
+  Backend-check:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
