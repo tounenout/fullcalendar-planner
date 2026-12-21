@@ -428,3 +428,30 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     width: 100%;
   }
 }
+
+/* V0.9.7.8 - Cadre aujourd'hui : couleur et epaisseur sur une ligne */
+#settings-dialog .today-border-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+#settings-dialog .today-border-controls #today-border-width {
+  width: 100px;
+  min-width: 0;
+  padding: 9px;
+}
+#settings-dialog .today-border-controls #today-border-color {
+  width: 54px;
+  flex: 0 0 54px;
+  height: 40px;
+}
+/* Supprimer le separateur sous la derniere ligne du panneau Systeme. */
+#settings-dialog .settings-section .today-border-row {
+  border-bottom: 0;
+}
+@media (max-width: 390px) {
+  #settings-dialog .today-border-controls #today-border-width { width: 80px; }
+  #settings-dialog .today-border-controls #today-border-color { width: 48px; flex-basis: 48px; }
+}
