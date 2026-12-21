@@ -6,7 +6,7 @@ jobs:
   browser-smoke:
     runs-on: ubuntu-latest
     env:
-      DATA_DIR: ${{ runner.temp }}/planner-data
+      DATA_DIR: ${{ github.workspace }}/.planner-test-data
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
