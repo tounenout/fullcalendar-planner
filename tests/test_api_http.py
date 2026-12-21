@@ -84,3 +84,43 @@ class ApiHttpTests(unittest.TestCase):
 
     def test_07_unknown_route(self):
         self.assertEqual(self.call('GET','/api/unknown')[0],404)
+
+    def test_08_settings_save_and_read(self):
+        values = {'theme':'dark','weekend':'#112233','todayBorderWidth':2}
+        self.assertEqual(self.call('PUT','/api/settings',values)[0],200)
+        saved = self.call('GET','/api/settings')[1]
+        for key, value in values.items():
+            self.assertEqual(saved[key],value)
+
+    def test_09_settings_persist_after_sqlite_reopen(self):
+        import sqlite3
+        values = {'theme':'light','holiday':'#445566','todayBorderWidth':3}
+        self.assertEqual(self.call('PUT','/api/settings',values)[0],200)
+        import time
+        persisted = {}
+        for _ in range(100):
+            with sqlite3.connect(self.app.DB) as db:
+                persisted = dict(db.execute('SELECT key,value FROM settings'))
+            if all(key in persisted and json.loads(persisted[key]) == value for key, value in values.items()):
+                break
+            time.sleep(0.01)
+        for key, value in values.items():
+            self.assertEqual(json.loads(persisted[key]),value)
+        self.assertEqual(self.call('GET','/api/settings')[1]['theme'],'light')
+
+    def test_10_invalid_settings_rejected(self):
+        for payload in ({'theme':'violet'}, {'todayBorderWidth':0},
+                        {'weekend':'red'}, {'unknown':'#123456'},
+                        {'todayBorderWidth':True}):
+            with self.subTest(payload=payload):
+                self.assertEqual(self.call('PUT','/api/settings',payload)[0],400)
+
+    def test_11_invalid_settings_do_not_change_saved_values(self):
+        before = self.call('GET','/api/settings')[1]
+        self.assertEqual(self.call('PUT','/api/settings',{'theme':'invalid'})[0],400)
+        self.assertEqual(self.call('GET','/api/settings')[1],before)
+
+    def test_12_partial_invalid_settings_are_atomic(self):
+        before = self.call('GET','/api/settings')[1]
+        self.assertEqual(self.call('PUT','/api/settings',{'theme':'dark','weekend':'invalid'})[0],400)
+        self.assertEqual(self.call('GET','/api/settings')[1],before)
