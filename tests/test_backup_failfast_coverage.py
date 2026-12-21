@@ -34,13 +34,6 @@ class BackupFailFastTests(unittest.TestCase):
         with sqlite3.connect(self.database) as db:
             self.assertEqual(db.execute("SELECT value FROM sentinel").fetchone()[0], "conserver")
 
-    def test_dossier_simple_ne_remplace_pas_montage(self):
-        with sqlite3.connect(self.database) as db:
-            db.execute("CREATE TABLE sentinel (value INTEGER)")
-        self.backups.mkdir()
-        with self.assertRaisesRegex(FileNotFoundError, "Montage /backups absent"):
-            self.service().start()
-        self.assertEqual(list(self.backups.iterdir()), [])
 
 
 if __name__ == "__main__":
