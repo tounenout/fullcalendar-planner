@@ -72,9 +72,64 @@ function paint(){
 }
 function preview(){const host=$('school-preview');if(!host)return;host.replaceChildren();const palette=colors();for(const [name,key] of [['Zone A','A'],['Zone B','B'],['Zone C','C'],['Superposition','overlap']])item(host,name,palette[key]);legend();}
 async function persist(){preferences=await api('/api/school/preferences','PUT',preferences);paint();preview();}
-async function load(){const zones=preferences.zones;await Promise.all(zones.map(async z=>{let list=await api(`/api/school/periods?zone=${z}`);if(!list.length&&schoolConfig.auto){try{await api('/api/school/sync','POST',{zone:z});list=await api(`/api/school/periods?zone=${z}`);}catch(err){message(`Zone ${z} : ${err.message}`,true);}}periods[z]=list.filter(p=>!teachers(p.label));}));paint();renderPeriods();}
+  async function load(){
+    // Charger toutes les zones : une période manuelle doit rester gérable même si sa zone est masquée.
+    await Promise.all(ZONES.map(async z=>{
+      let list=await api(`/api/school/periods?zone=${z}`);
+      if(preferences.zones.includes(z)&&!list.length&&schoolConfig.auto){
+        try{await api('/api/school/sync','POST',{zone:z});list=await api(`/api/school/periods?zone=${z}`);}
+        catch(err){message(`Zone ${z} : ${err.message}`,true);}
+      }
+      periods[z]=list.filter(p=>!teachers(p.label));
+    }));
+    paint();renderPeriods();
+  }
+  function inclusiveEnd(exclusive){
+    const date=new Date(`${exclusive}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate()-1);
+    return date.toISOString().slice(0,10);
+  }
+  function exclusiveEnd(inclusive){
+    const date=new Date(`${inclusive}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate()+1);
+    return date.toISOString().slice(0,10);
+  }
 async function run(fn){if(busy)return;busy=true;try{await fn();message('Enregistré ✓');}catch(err){message(err.message,true);}finally{busy=false;}}
-function renderPeriods(){const host=$('school-periods');if(!host)return;host.replaceChildren();const all=preferences.zones.flatMap(z=>periods[z].map(p=>({...p,zone:z})));const future=all.filter(p=>p.end>=new Date().toISOString().slice(0,10)).slice(0,50);for(const p of future){const row=document.createElement('div');row.className='school-row';const text=document.createElement('span');text.textContent=`${p.zone} · ${p.label} : ${p.start} → ${p.end} (${p.source==='manual'?'manuel':'officiel'})`;row.append(text);if(p.source==='manual'){const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Modifier';edit.addEventListener('click',()=>{const label=prompt('Nom',p.label);if(label===null)return;const start=prompt('Début AAAA-MM-JJ',p.start);if(start===null)return;const end=prompt('Fin exclusive AAAA-MM-JJ',p.end);if(end===null)return;run(async()=>{await api(`/api/school/periods/${encodeURIComponent(p.id)}`,'PUT',{label,start,end,zone:p.zone});await load();});});const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Supprimer';remove.addEventListener('click',()=>{if(confirm(`Supprimer ${p.label} ?`))run(async()=>{await api(`/api/school/periods/${encodeURIComponent(p.id)}`,'DELETE');await load();});});row.append(edit,remove);}host.append(row);}if(!future.length)host.textContent='Aucune période pour les zones sélectionnées.';}
+  function renderPeriods(){
+    const host=$('school-periods');if(!host)return;
+    host.replaceChildren();
+    const all=ZONES.flatMap(z=>periods[z].map(p=>({...p,zone:z})));
+    const manual=all.filter(p=>p.source==='manual').sort((a,b)=>a.start.localeCompare(b.start));
+    const title=document.createElement('h5');title.textContent=`Périodes manuelles (${manual.length})`;host.append(title);
+    const manualHost=document.createElement('div');manualHost.id='school-manual-list';host.append(manualHost);
+    if(!manual.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Aucune période ajoutée manuellement.';manualHost.append(empty);}
+    for(const p of manual){
+      const row=document.createElement('div');row.className='school-row';
+      const text=document.createElement('span');text.textContent=`Zone ${p.zone} · ${p.label} : ${p.start} → ${inclusiveEnd(p.end)}`;
+      const actions=document.createElement('span');actions.className='school-manual-actions';
+      const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Modifier';
+      edit.addEventListener('click',()=>{
+        const label=prompt('Nom de la période',p.label);if(label===null)return;
+        const start=prompt('Début AAAA-MM-JJ',p.start);if(start===null)return;
+        const end=prompt('Fin incluse AAAA-MM-JJ',inclusiveEnd(p.end));if(end===null)return;
+        run(async()=>{
+          if(!label.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(start)||!/^\d{4}-\d{2}-\d{2}$/.test(end)||end<start)throw Error('Nom ou dates invalides');
+          await api(`/api/school/periods/${encodeURIComponent(p.id)}`,'PUT',{label:label.trim(),start,end:exclusiveEnd(end),zone:p.zone});
+          await load();
+        });
+      });
+      const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Supprimer';
+      remove.addEventListener('click',()=>{
+        if(!confirm(`Supprimer définitivement « ${p.label} » (zone ${p.zone}) ?`))return;
+        run(async()=>{await api(`/api/school/periods/${encodeURIComponent(p.id)}`,'DELETE');await load();});
+      });
+      actions.append(edit,remove);row.append(text,actions);manualHost.append(row);
+    }
+    const official=all.filter(p=>p.source!=='manual'&&preferences.zones.includes(p.zone)&&p.end>=new Date().toISOString().slice(0,10)).slice(0,50);
+    const officialTitle=document.createElement('h5');officialTitle.textContent='Périodes officielles à venir';host.append(officialTitle);
+    if(!official.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Aucune période officielle à afficher.';host.append(empty);}
+    for(const p of official){const row=document.createElement('div');row.className='school-row';row.textContent=`Zone ${p.zone} · ${p.label} : ${p.start} → ${inclusiveEnd(p.end)}`;host.append(row);}
+  }
 function renderPriority(){
   const host=$('school-priority');if(!host)return;
   host.replaceChildren();
