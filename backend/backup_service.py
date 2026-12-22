@@ -73,10 +73,37 @@ class BackupService:
                 files.append((stamp, path))
         return sorted(files, reverse=True)
 
+    def provenance(self):
+        """Historique des restaurations depuis la 0.9.9.4, hors base SQLite."""
+        path = self.directory / 'planner-active-origin.json'
+        if not path.is_file():
+            return {'origin': 'unknown', 'source': None, 'source_date': None, 'restored_at': None}
+        try:
+            data = json.loads(path.read_text(encoding='utf-8'))
+            if isinstance(data, dict) and data.get('origin') == 'restored':
+                return data
+        except (OSError, ValueError, TypeError):
+            pass
+        return {'origin': 'unknown', 'source': None, 'source_date': None, 'restored_at': None}
+
+    def _save_provenance(self, name, at):
+        match = NAME.fullmatch(name) or SAFETY_NAME.fullmatch(name) if name else None
+        source_date = (datetime.strptime(match.group(1), '%Y%m%dT%H%M%SZ')
+                       .replace(tzinfo=timezone.utc).isoformat()) if match else None
+        data = {'origin': 'restored', 'source': name or 'Fichier importé',
+                'source_date': source_date, 'restored_at': at.isoformat()}
+        target = self.directory / 'planner-active-origin.json'
+        tmp = self.directory / ('planner-active-origin-' + uuid.uuid4().hex + '.tmp')
+        try:
+            tmp.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+            os.replace(tmp, target)
+        finally:
+            tmp.unlink(missing_ok=True)
+
     def status(self):
         files = self._backups()
         return {'settings': self.settings(), 'count': len(files), 'latest': files[0][0].isoformat() if files else None,
-                'last_error': self.last_error, 'last_success': self.last_success}
+                'last_error': self.last_error, 'last_success': self.last_success, 'active_database': self.provenance()}
 
     def run(self, force=False):
         if not self.guard.acquire(blocking=False):
@@ -170,6 +197,7 @@ class BackupService:
                     with closing(sqlite3.connect(safety)) as previous, closing(sqlite3.connect(self.database, timeout=30)) as dest:
                         previous.backup(dest)
                     raise
+            self._save_provenance(name, datetime.now(timezone.utc))
             return {'ok':True, 'safety_backup':safety.name, 'message':'Restauration effectuée'}
         finally:
             if temporary: temporary.unlink(missing_ok=True)

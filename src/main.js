@@ -283,6 +283,11 @@ async function loadBackupSettings() {
   $('backup-retention').value = String(data.settings.retention_days);
   toggleBackupDay();
   $('backup-status').textContent = data.latest ? `Dernière sauvegarde : ${new Date(data.latest).toLocaleString('fr-FR')}\n${data.count} sauvegarde(s)` : 'Aucune sauvegarde automatique';
+  const active=data.active_database;
+  const originText=active?.origin === 'restored'
+    ? `Base active : restaurée\nSource : ${active.source || 'Inconnue'}\nDate de la sauvegarde : ${active.source_date ? new Date(active.source_date).toLocaleString('fr-FR') : 'Inconnue (fichier importé)'}\nRestauration : ${new Date(active.restored_at).toLocaleString('fr-FR')}`
+    : 'Base active : origine non renseignée (restauration antérieure au suivi ou base initiale)';
+  $('backup-status').textContent = `${originText}\n\n${$('backup-status').textContent}`;
   if(data.last_error) $('backup-error').textContent = data.last_error;
 }
 async function loadBackupFiles(){
