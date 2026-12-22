@@ -8,10 +8,10 @@
     "build": "vite build"
   },
   "dependencies": {
-    "fullcalendar": "7.1.5",
-    "temporal-polyfill": "1.0.8"
+    "fullcalendar": "7.2.0",
+    "temporal-polyfill": "1.0.9"
   },
   "devDependencies": {
-    "vite": "6.4.6"
+    "vite": "8.4.2"
   }
 }
