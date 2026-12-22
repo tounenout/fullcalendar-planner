@@ -1,4 +1,4 @@
-"""FullCalendar Planner 1.0.2 - SQLite API + official school holidays."""
+"""FullCalendar Planner 1.1.1 - SQLite API + official school holidays."""
 import json
 import os
 import re
@@ -114,7 +114,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if method == 'GET': return self.send(200,schoolprefs.read(db))
                 if method == 'PUT': return self.send(200,schoolprefs.write(db,self.payload()))
 
-            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'1.0.2'})
+            if path=='/api/health' and method=='GET':return self.send(200,{'ok':True,'version':'1.1.1'})
             if path=='/api/school/config':
                 if method=='GET':return self.send(200,school_config(db))
                 if method=='PUT':return self.send(200,set_school_config(db,self.payload()))
@@ -250,7 +250,7 @@ if __name__=='__main__':
     init()
     server=ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','80'))),Handler)
     BACKUP.start()
-    print('FullCalendar Planner v1.0.2 ready',flush=True)
+    print('FullCalendar Planner v1.1.1 ready',flush=True)
     try: server.serve_forever()
     finally:
         BACKUP.stop()

@@ -1,4 +1,4 @@
-# FullCalendar Planner v1.0.2 - candidate de validation
+# FullCalendar Planner v1.1.1 - candidate de validation
 
 Planificateur annuel auto-heberge sur TrueNAS. Base de depart : v0.9.9.4.
 
@@ -8,7 +8,7 @@ Planificateur annuel auto-heberge sur TrueNAS. Base de depart : v0.9.9.4.
 - Parametres persistants SQLite, sauvegardes et restauration.
 
 ## Installation
-- Construire l'image avec le Dockerfile fourni et la publier sous `ghcr.io/tounenout/fullcalendar-planner:v1.0.2`.
+- Construire l'image avec le Dockerfile fourni et la publier sous `ghcr.io/tounenout/fullcalendar-planner:v1.1.1`.
 - Le fichier `compose.truenas.yaml` cible cette image **non encore publiee**.
 - Ne pas deployer ce compose tant que l'image n'est pas disponible.
 - Conserver les montages persistants `/data` et `/backups` et le port `31000:80`.
