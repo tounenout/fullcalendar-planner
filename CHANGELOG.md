@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## 1.0.0 (candidate)
+## 1.0.1 (candidate)
 - Harmonisation des numeros de version dans le backend, le frontend et le manifeste.
 - Rassemblement des sources et des tests fournis.
 - Conservation des montages TrueNAS et du port 31000.

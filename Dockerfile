@@ -6,7 +6,7 @@ COPY index.html ./
 COPY src ./src
 RUN npm run build
 
-FROM python:3.13-alpine
+FROM python:3.15.3-alpine
 WORKDIR /app
 COPY --from=build /build/dist ./dist
 COPY backend/server.py ./server.py
