@@ -13,6 +13,7 @@ import sqlite3
 import uuid
 
 NAME = re.compile(r'^planner-auto-(\d{8}T\d{6}Z)-[a-f0-9]{8}\.sqlite3$')
+SAFETY_NAME = re.compile(r'^planner-before-restore-(\d{8}T\d{6}Z)-[a-f0-9]{8}\.sqlite3$')
 
 class BackupService:
     def __init__(self, database='/data/planner.db', directory='/backups'):
@@ -56,6 +57,17 @@ class BackupService:
         files = []
         for path in self.directory.iterdir():
             match = NAME.fullmatch(path.name)
+            if match and path.is_file():
+                stamp = datetime.strptime(match.group(1), '%Y%m%dT%H%M%SZ').replace(tzinfo=timezone.utc)
+                files.append((stamp, path))
+        return sorted(files, reverse=True)
+
+    def _safety_backups(self):
+        if not self.directory.is_dir():
+            raise FileNotFoundError(f'Montage /backups absent : {self.directory}')
+        files = []
+        for path in self.directory.iterdir():
+            match = SAFETY_NAME.fullmatch(path.name)
             if match and path.is_file():
                 stamp = datetime.strptime(match.group(1), '%Y%m%dT%H%M%SZ').replace(tzinfo=timezone.utc)
                 files.append((stamp, path))
@@ -115,7 +127,7 @@ class BackupService:
 
 
     def list_files(self):
-        return [{'name': path.name, 'date': stamp.isoformat(), 'size': path.stat().st_size} for stamp,path in self._backups()]
+        return [{'name': path.name, 'date': stamp.isoformat(), 'size': path.stat().st_size, 'type': 'before_restore' if SAFETY_NAME.fullmatch(path.name) else 'automatic'} for stamp,path in sorted(self._backups() + self._safety_backups(), reverse=True)]
 
     def restore(self, name=None, uploaded=None):
         if not self.guard.acquire(blocking=False):
@@ -126,7 +138,7 @@ class BackupService:
             if (name is None) == (uploaded is None):
                 raise ValueError('Choisir une sauvegarde ou un fichier importé')
             if name is not None:
-                matches = {path.name:path for _,path in self._backups()}
+                matches = {path.name:path for _,path in self._backups() + self._safety_backups()}
                 if name not in matches: raise ValueError('Sauvegarde introuvable')
                 source = matches[name]
             else:

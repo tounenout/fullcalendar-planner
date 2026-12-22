@@ -292,7 +292,7 @@ async function loadBackupFiles(){
   for(const file of files){
     const row=document.createElement('div');row.className='setting-row';
     const label=document.createElement('span');
-    label.textContent=`${new Date(file.date).toLocaleString('fr-FR')} (${Math.ceil(file.size/1024)} Ko)`;
+    label.textContent=`${file.type === 'before_restore' ? 'Avant restauration' : 'Sauvegarde classique'} · ${new Date(file.date).toLocaleString('fr-FR')} (${Math.ceil(file.size/1024)} Ko)`;
     const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Restaurer';
     button.addEventListener('click',()=>performRestore(file.name));row.append(label,button);host.append(row);
   }
@@ -321,7 +321,7 @@ $('backup-import-go').addEventListener('click',()=>{
 $('backup-now').addEventListener('click', async () => {
   if(backupBusy) return;
   backupBusy=true; $('backup-error').textContent='';
-  try { await api('/api/backups','POST'); await loadBackupSettings(); }
+  try { await api('/api/backups','POST'); await loadBackupSettings(); await loadBackupFiles(); }
   catch(err) { $('backup-error').textContent=err.message; }
   finally { backupBusy=false; }
 });
